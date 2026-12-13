@@ -12,7 +12,8 @@
   sends several parts the way this endpoint documents.
 * `list_comment_threads()` drops `channel_id`. YouTube answers every such request
   with "video not found". Use `all_threads_for_channel_id` for comments across a
-  channel's videos.
+  channel's videos. The arguments after `video_id` move up one place, so name
+  them.
 
 ## New features
 
