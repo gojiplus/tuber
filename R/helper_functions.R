@@ -196,6 +196,8 @@ compare_channels <- function(channel_ids,
   assert_choice(auth, c("token", "key"), .var.name = "auth")
   assert_flag(simplify, .var.name = "simplify")
 
+  # A repeated ID comes back once, and must not count as a missing channel.
+  channel_ids <- unique(channel_ids)
   message("Comparing ", length(channel_ids), " channels...")
 
   # Get channel information

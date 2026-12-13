@@ -61,3 +61,24 @@ test_that("a column pulled out of a result is a plain vector", {
   response <- tuber:::add_tuber_attributes(list(items = list(1), kind = "k"), function_name = "f")
   expect_equal(attr(response["items"], "tuber_function"), "f")
 })
+
+test_that("the cache can be cleared one endpoint at a time", {
+  withr::defer(suppressMessages({
+    tuber_cache_clear()
+    tuber_cache_config()
+  }))
+  for (dir in list(NULL, withr::local_tempdir())) {
+    suppressMessages(tuber_cache_config(cache_dir = dir))
+    suppressMessages(tuber_cache_clear())
+    keys <- vapply(c("videoCategories", "i18nRegions"), function(endpoint) {
+      key <- tuber:::generate_cache_key(endpoint, list(part = "snippet"))
+      tuber:::store_cached_response(key, endpoint)
+      key
+    }, "")
+
+    expect_equal(suppressMessages(tuber_cache_clear(pattern = "videoCategories")), 1)
+
+    expect_null(tuber:::get_cached_response(keys[["videoCategories"]]))
+    expect_equal(tuber:::get_cached_response(keys[["i18nRegions"]]), "i18nRegions")
+  }
+})

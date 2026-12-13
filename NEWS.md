@@ -35,6 +35,9 @@
 * Pulling one column out of a result, as in `x[, "view_count"]`, returns a plain
   vector. It kept the result's class, so `summary()` printed API metadata and
   `dplyr::if_else()` and joins failed.
+* `tuber_cache_clear(pattern = "videoCategories")` clears that endpoint. Cache
+  keys were bare hashes, so no endpoint name ever matched.
+* `compare_channels()` no longer reports a repeated ID as a missing channel.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

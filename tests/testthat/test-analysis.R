@@ -119,3 +119,22 @@ test_that("comment and caption errors keep YouTube's class and reason", {
     expect_equal(err$status_code, 403L)
   }
 })
+
+test_that("a repeated channel ID is not reported as missing", {
+  local_youtube(function(query, attempt) {
+    ids <- setdiff(strsplit(query$id, ",")[[1]], "gone")
+    json_response(list(items = lapply(ids, function(id) {
+      list(id = id, snippet = list(title = id), statistics = list(viewCount = "1"))
+    })))
+  })
+
+  expect_no_warning(
+    result <- suppressMessages(compare_channels(c("UC1", "UC2", "UC1")))
+  )
+  expect_equal(nrow(result$comparison), 2L)
+  warned <- expect_warning(
+    suppressMessages(compare_channels(c("UC1", "UC1", "gone"))),
+    class = "tuber_partial_channel_data"
+  )
+  expect_equal(warned$missing_count, 1L)
+})

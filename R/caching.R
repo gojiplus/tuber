@@ -102,12 +102,15 @@ tuber_cache_info <- function() {
 
 #' Clear cache entries
 #'
-#' @param pattern Regular expression pattern to match cache keys (NULL for all)
+#' @param pattern Regular expression that picks the endpoints to clear:
+#'   `"videoCategories"`, `"i18nLanguages"` or `"i18nRegions"`. `NULL` clears
+#'   all of them.
 #' @param older_than Clear entries older than this many seconds
 #' @return The number of entries cleared, invisibly.
 #' @export
 #' @examples
 #' tuber_cache_clear()
+#' tuber_cache_clear(pattern = "videoCategories")
 tuber_cache_clear <- function(pattern = NULL, older_than = NULL) {
   # Modern validation using checkmate
   if (!is.null(pattern)) {
@@ -176,7 +179,7 @@ generate_cache_key <- function(endpoint, query) {
   query_str <- paste(names(query_sorted), query_sorted, sep = "=", collapse = "&")
 
   key_parts <- c(endpoint, key_fingerprint(), query_str)
-  cache_key <- paste0("cache_", digest(key_parts, algo = "md5"))
+  cache_key <- paste0("cache_", endpoint, "_", digest(key_parts, algo = "md5"))
 
   cache_key
 }
