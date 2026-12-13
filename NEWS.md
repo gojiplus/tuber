@@ -20,6 +20,10 @@
   `max_results`. `set_comment_moderation_status()` refuses more than 50.
 * `list_subscriptions(subscription_ids = )` uses OAuth, which YouTube requires
   for that lookup. It defaulted to an API key.
+* `bulk_video_analysis()`, `analyze_channel()` and `analyze_trends()` report a
+  count as `NA` when no video discloses it. It was 0, which also made the
+  engagement rate 0, or far above 1 when the views were missing. Totals and
+  averages cover the videos whose counts are known.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

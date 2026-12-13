@@ -129,20 +129,19 @@ analyze_channel <- function(channel_id,
   performance_metrics <- list()
 
   if (nrow(videos_info) > 0) {
-    # Convert statistics to numeric for calculations
-    videos_info$view_count_num <- as.numeric(videos_info$statistics_viewCount %||% 0)
-    videos_info$like_count_num <- as.numeric(videos_info$statistics_likeCount %||% 0)
-    videos_info$comment_count_num <- as.numeric(videos_info$statistics_commentCount %||% 0)
+    videos_info$view_count_num <- video_statistic(videos_info, "viewCount")
+    videos_info$like_count_num <- video_statistic(videos_info, "likeCount")
+    videos_info$comment_count_num <- video_statistic(videos_info, "commentCount")
 
     performance_metrics <- list(
-      avg_views_per_video = mean(videos_info$view_count_num, na.rm = TRUE),
-      median_views_per_video = median(videos_info$view_count_num, na.rm = TRUE),
-      avg_likes_per_video = mean(videos_info$like_count_num, na.rm = TRUE),
-      avg_comments_per_video = mean(videos_info$comment_count_num, na.rm = TRUE),
-      total_recent_views = sum(videos_info$view_count_num, na.rm = TRUE),
-      engagement_rate = mean(
+      avg_views_per_video = of_known(videos_info$view_count_num, mean),
+      median_views_per_video = of_known(videos_info$view_count_num, median),
+      avg_likes_per_video = of_known(videos_info$like_count_num, mean),
+      avg_comments_per_video = of_known(videos_info$comment_count_num, mean),
+      total_recent_views = of_known(videos_info$view_count_num, sum),
+      engagement_rate = of_known(
         videos_info$like_count_num / pmax(videos_info$view_count_num, 1),
-        na.rm = TRUE
+        mean
       ),
       videos_analyzed = nrow(videos_info),
       top_performing_video = if (nrow(videos_info) > 0) {
@@ -376,28 +375,11 @@ analyze_trends <- function(search_terms,
           auth = auth
         )
 
-        detail_rows <- nrow(videos_details)
         details <- data.frame(
-          video_id = if ("id" %in% names(videos_details)) {
-            videos_details$id
-          } else {
-            rep(NA_character_, detail_rows)
-          },
-          view_count = if ("statistics_viewCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_viewCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
-          like_count = if ("statistics_likeCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_likeCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
-          comment_count = if ("statistics_commentCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_commentCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
+          video_id = videos_details$id,
+          view_count = video_statistic(videos_details, "viewCount"),
+          like_count = video_statistic(videos_details, "likeCount"),
+          comment_count = video_statistic(videos_details, "commentCount"),
           stringsAsFactors = FALSE
         )
         search_data <- data.frame(
@@ -435,18 +417,10 @@ analyze_trends <- function(search_terms,
       group_by(search_term) |>
       summarize(
         total_videos = n(),
-        avg_views = if (all(is.na(view_count))) NA_real_ else mean(view_count, na.rm = TRUE),
-        total_views = sum(view_count, na.rm = TRUE),
-        avg_engagement = if (all(is.na(like_count)) || all(is.na(view_count))) {
-          NA_real_
-        } else {
-          mean(like_count / pmax(view_count, 1), na.rm = TRUE)
-        },
-        top_video_views = if (all(is.na(view_count))) {
-          NA_real_
-        } else {
-          max(view_count, na.rm = TRUE)
-        },
+        avg_views = of_known(view_count, mean),
+        total_views = of_known(view_count, sum),
+        avg_engagement = of_known(like_count / pmax(view_count, 1), mean),
+        top_video_views = of_known(view_count, max),
         .groups = "drop"
       ) |>
       arrange(desc(total_views))
@@ -533,10 +507,9 @@ bulk_video_analysis <- function(video_ids,
     )
   }
 
-  # Convert to numeric for analysis
-  videos_data$view_count_num <- as.numeric(videos_data$statistics_viewCount %||% 0)
-  videos_data$like_count_num <- as.numeric(videos_data$statistics_likeCount %||% 0)
-  videos_data$comment_count_num <- as.numeric(videos_data$statistics_commentCount %||% 0)
+  videos_data$view_count_num <- video_statistic(videos_data, "viewCount")
+  videos_data$like_count_num <- video_statistic(videos_data, "likeCount")
+  videos_data$comment_count_num <- video_statistic(videos_data, "commentCount")
 
   if (include_comments) {
     videos_data$comments_retrieved <- vapply(videos_data$id, function(video_id) {
@@ -565,10 +538,10 @@ bulk_video_analysis <- function(video_ids,
   # Overall statistics
   summary_stats <- list(
     total_videos = nrow(videos_data),
-    total_views = sum(videos_data$view_count_num, na.rm = TRUE),
-    avg_views = mean(videos_data$view_count_num, na.rm = TRUE),
-    median_views = median(videos_data$view_count_num, na.rm = TRUE),
-    avg_engagement_rate = mean(videos_data$engagement_rate, na.rm = TRUE),
+    total_views = of_known(videos_data$view_count_num, sum),
+    avg_views = of_known(videos_data$view_count_num, mean),
+    median_views = of_known(videos_data$view_count_num, median),
+    avg_engagement_rate = of_known(videos_data$engagement_rate, mean),
     top_performer = videos_data[
       which.max(videos_data$view_count_num),
       c("snippet_title", "view_count_num")

@@ -146,7 +146,6 @@ get_all_channel_video_stats <- function(channel_id = NULL,
   }
 
   column <- function(name, default) video_data[[name]] %||% rep(default, nrow(video_data))
-  count <- function(name) as.numeric(column(name, NA_character_))
   result_df <- data.frame(
     video_id = video_data$id,
     title = column("snippet_title", NA_character_),
@@ -154,9 +153,9 @@ get_all_channel_video_stats <- function(channel_id = NULL,
     description = column("snippet_description", NA_character_),
     channel_id = column("snippet_channelId", NA_character_),
     channel_title = column("snippet_channelTitle", NA_character_),
-    view_count = count("statistics_viewCount"),
-    like_count = count("statistics_likeCount"),
-    comment_count = count("statistics_commentCount"),
+    view_count = video_statistic(video_data, "viewCount"),
+    like_count = video_statistic(video_data, "likeCount"),
+    comment_count = video_statistic(video_data, "commentCount"),
     url = paste0("https://www.youtube.com/watch?v=", video_data$id),
     stringsAsFactors = FALSE
   )

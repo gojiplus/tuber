@@ -67,3 +67,42 @@ answer_ids <- function(query, attempt) {
   }
   json_response(list(items = lapply(ids, function(id) list(id = id))))
 }
+
+video_item <- function(id, views = NULL, likes = NULL, comments = NULL) {
+  list(
+    kind = "youtube#video", etag = id, id = id,
+    snippet = list(title = id),
+    statistics = Filter(Negate(is.null), list(
+      viewCount = views, likeCount = likes, commentCount = comments, favoriteCount = "0"
+    ))
+  )
+}
+
+# Serves one channel whose uploads are `videos`, and those videos by ID.
+serve_videos <- function(videos, comments = function(query) json_response(list(items = list())),
+                         env = parent.frame()) {
+  withr::local_envvar(YOUTUBE_KEY = "fake-key", .local_envir = env)
+  seen <- new.env(parent = emptyenv())
+  seen$comments <- character()
+  httr2::local_mocked_responses(function(req) {
+    url <- httr2::url_parse(req$url)
+    switch(basename(url$path),
+      channels = json_response(list(items = list(list(
+        id = "UC", contentDetails = list(relatedPlaylists = list(uploads = "UU"))
+      )))),
+      playlistItems = json_response(list(items = lapply(videos, function(v) {
+        list(snippet = list(resourceId = list(videoId = v$id)))
+      }))),
+      videos = {
+        ids <- strsplit(url$query$id, ",")[[1]]
+        asked <- Filter(function(v) v$id %in% ids, videos)
+        json_response(list(kind = "k", etag = "e", items = asked))
+      },
+      commentThreads = {
+        seen$comments <- c(seen$comments, url$query$videoId)
+        comments(url$query)
+      }
+    )
+  }, env = env)
+  seen
+}

@@ -93,3 +93,32 @@ items_to_frame <- function(items, row_builder) {
   }
   bind_rows(lapply(items, row_builder))
 }
+
+#' Read a count that YouTube may have left out
+#'
+#' YouTube omits a statistic it does not disclose, and the whole column is
+#' missing when no video has it. Unknown is not zero.
+#'
+#' @param videos Data frame from `get_video_details()`.
+#' @param name Statistic as YouTube names it, such as `"viewCount"`.
+#' @return A numeric vector with one value per row, `NA` where unknown.
+#' @keywords internal
+#' @noRd
+video_statistic <- function(videos, name) {
+  values <- videos[[paste0("statistics_", name)]] %||% rep(NA_character_, nrow(videos))
+  as.numeric(values)
+}
+
+#' Apply a summary to the known values
+#'
+#' Base R gives 0 for the sum, `NaN` for the mean and `-Inf` for the maximum
+#' when every value is missing and `na.rm = TRUE`.
+#'
+#' @param x A numeric vector.
+#' @param summary A function that takes `na.rm`.
+#' @return One number, `NA` when no value is known.
+#' @keywords internal
+#' @noRd
+of_known <- function(x, summary) {
+  if (all(is.na(x))) NA_real_ else summary(x, na.rm = TRUE)
+}
