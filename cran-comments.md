@@ -16,12 +16,15 @@ There were no ERRORs, WARNINGs, or NOTEs.
 This is a minor release that fixes defects found in an audit of 3.0.0. Reads
 that failed partway lost the results already collected, lookups of more than 50
 IDs were sent in one request that YouTube rejects, and counts that YouTube does
-not disclose were reported as zero. One function called an address
-that does not exist and always failed. It also adds channel lookup by handle.
+not disclose were reported as zero. Two functions could not work at all: one
+called an address that does not exist, the other used a form of authentication
+that YouTube rejects. The release also adds channel lookup by handle.
 
-Two condition classes that were never documented are removed, and one function
-now refuses input that YouTube would reject. The NEWS file lists every change.
+Three small breaking changes are listed in the NEWS file: two undocumented
+condition classes are gone, one argument that never worked is gone, and one
+function now refuses input that YouTube would reject.
 
 ## Reverse dependencies
 
-One package on CRAN lists tuber: bdpar, which has it in Suggests.
+One package on CRAN lists tuber: bdpar, which has it in Suggests. I ran `R CMD check` on bdpar
+3.1.0 with this version of tuber installed: Status OK.

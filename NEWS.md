@@ -19,8 +19,8 @@
 
 ## Bug fixes
 
-* `list_live_chat_messages()` works. It called an address that does not exist,
-  so every request failed with a 404. It also waits between pages for as long as
+* `list_live_chat_messages()` calls the right address. The old one does not
+  exist, so every request failed with a 404. The function also waits between pages for as long as
   YouTube asks, and its raw response carries the last page's
   `pollingIntervalMillis`.
 * `yt_oauth()` reuses the cached token only when it belongs to the app and
