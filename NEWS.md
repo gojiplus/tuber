@@ -24,6 +24,12 @@
   count as `NA` when no video discloses it. It was 0, which also made the
   engagement rate 0, or far above 1 when the views were missing. Totals and
   averages cover the videos whose counts are known.
+* `bulk_video_analysis()` and `analyze_channel()` warn, with class
+  `tuber_comments_incomplete`, when comments cannot be retrieved, and stop asking
+  once the quota is gone. They returned `NA` without a word.
+* `get_all_comments()` and `download_caption()` let the original error through,
+  so `tryCatch(tuber_quota_exhausted = )` works. The classes
+  `tuber_comment_fetch_error` and `tuber_caption_download_error` are gone.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

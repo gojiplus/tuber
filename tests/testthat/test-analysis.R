@@ -63,3 +63,59 @@ test_that("a trend with no known views has an unknown total", {
   expect_identical(result$trend_summary$total_views, NA_real_)
   expect_identical(result$trend_summary$avg_engagement, NA_real_)
 })
+
+test_that("running out of quota keeps the counts so far, warns and stops asking", {
+  videos <- lapply(c("a", "b", "c", "d"), video_item, views = "10")
+  thread <- list(id = "t", snippet = list(totalReplyCount = 0))
+  comments <- function(query) {
+    if (query$videoId == "a") {
+      json_response(list(items = list(thread)))
+    } else {
+      error_response(403L, "quotaExceeded")
+    }
+  }
+  runs <- list(
+    function() bulk_video_analysis(letters[1:4], include_comments = TRUE)$video_data,
+    function() analyze_channel("UC", include_comments = TRUE)$recent_videos
+  )
+  for (run in runs) {
+    seen <- serve_videos(videos, comments)
+    warned <- expect_warning(
+      data <- suppressMessages(run()),
+      class = "tuber_comments_incomplete"
+    )
+    expect_equal(data$comments_retrieved, c(1L, NA, NA, NA))
+    expect_equal(data$view_count_num, rep(10, 4))
+    expect_equal(seen$comments, c("a", "b"))
+    expect_equal(warned$video_ids, c("b", "c", "d"))
+    expect_s3_class(warned$parent, "tuber_quota_exhausted")
+  }
+})
+
+test_that("one video's failure does not stop the others", {
+  videos <- lapply(c("a", "b"), video_item, views = "10")
+  seen <- serve_videos(videos, function(query) {
+    if (query$videoId == "a") return(error_response(404L, "videoNotFound"))
+    json_response(list(items = list(list(id = "t", snippet = list(totalReplyCount = 0)))))
+  })
+  expect_warning(
+    result <- suppressMessages(bulk_video_analysis(c("a", "b"), include_comments = TRUE)),
+    class = "tuber_comments_incomplete"
+  )
+  expect_equal(result$video_data$comments_retrieved, c(NA, 1L))
+})
+
+test_that("comment and caption errors keep YouTube's class and reason", {
+  # expect_error(class = ) also matches parents, so compare the class itself.
+  local_fake_token()
+  local_youtube(function(query, attempt) error_response(403L, "quotaExceeded"))
+  for (read in list(
+    function() get_all_comments("v"),
+    function() download_caption("c")
+  )) {
+    err <- expect_error(read())
+    expect_equal(class(err)[[1]], "tuber_quota_exhausted")
+    expect_equal(err$reason, "quotaExceeded")
+    expect_equal(err$status_code, 403L)
+  }
+})

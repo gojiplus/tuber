@@ -165,7 +165,7 @@ test_that("get_all_comments does not mistake a disabled API for disabled comment
 
   expect_error(
     get_all_comments("abcdefghijk"),
-    class = "tuber_comment_fetch_error"
+    class = "tuber_api_not_enabled"
   )
 })
 

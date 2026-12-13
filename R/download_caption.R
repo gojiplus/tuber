@@ -31,20 +31,10 @@ download_caption <- function(caption_id,
     assert_choice(format, c("sbv", "scc", "srt", "ttml", "vtt"), .var.name = "format")
   }
 
-  raw_result <- tryCatch(
-    tuber_GET(
-      paste0("captions/", caption_id),
-      query = list(tlang = language, tfmt = format),
-      auth = "token"
-    ),
-    error = function(error) {
-      abort(
-        "Unable to download caption track.",
-        caption_id = caption_id,
-        parent = error,
-        class = "tuber_caption_download_error"
-      )
-    }
+  raw_result <- tuber_GET(
+    paste0("captions/", caption_id),
+    query = list(tlang = language, tfmt = format),
+    auth = "token"
   )
 
   if (as_raw) raw_result else rawToChar(raw_result)

@@ -106,18 +106,7 @@ analyze_channel <- function(channel_id,
         message("Fetching comments...")
         # Keyed on the rows that came back, not the IDs that were asked for:
         # a private or deleted upload is in the playlist but not in the details.
-        videos_info$comments_retrieved <- vapply(videos_info$id, function(vid) {
-          tryCatch(
-            {
-              comments <- get_all_comments(
-                video_id = vid,
-                auth = auth
-              )
-              if (is.data.frame(comments)) nrow(comments) else length(comments)
-            },
-            error = function(e) NA_integer_
-          )
-        }, integer(1), USE.NAMES = FALSE)
+        videos_info$comments_retrieved <- count_comments(videos_info$id, auth)
       }
     } else {
       videos_info <- data.frame()
@@ -512,15 +501,7 @@ bulk_video_analysis <- function(video_ids,
   videos_data$comment_count_num <- video_statistic(videos_data, "commentCount")
 
   if (include_comments) {
-    videos_data$comments_retrieved <- vapply(videos_data$id, function(video_id) {
-      tryCatch(
-        {
-          comments <- get_all_comments(video_id = video_id, auth = auth)
-          if (is.data.frame(comments)) nrow(comments) else length(comments)
-        },
-        error = function(e) NA_integer_
-      )
-    }, integer(1))
+    videos_data$comments_retrieved <- count_comments(videos_data$id, auth)
   }
 
   # Calculate engagement metrics
@@ -563,4 +544,45 @@ bulk_video_analysis <- function(video_ids,
 
   message("Bulk video analysis complete!")
   result
+}
+
+#' Count the comments on each video
+#'
+#' The caller has already paid for the video data, so a failure here is a
+#' warning that says what is missing. No further video is tried once the quota
+#' is gone.
+#'
+#' @param video_ids Character vector of video IDs.
+#' @param auth `"key"` or `"token"`.
+#' @return An integer vector, `NA` where the comments could not be retrieved.
+#' @keywords internal
+#' @noRd
+count_comments <- function(video_ids, auth) {
+  counts <- rep(NA_integer_, length(video_ids))
+  failure <- NULL
+  for (i in seq_along(video_ids)) {
+    comments <- tryCatch(get_all_comments(video_ids[[i]], auth = auth), error = identity)
+    if (inherits(comments, "error")) {
+      failure <- failure %||% comments
+      if (inherits(comments, "tuber_quota_exhausted")) break
+    } else {
+      counts[[i]] <- nrow(comments)
+    }
+  }
+  if (!is.null(failure)) {
+    missed <- video_ids[is.na(counts)]
+    warn(
+      c(
+        sprintf(
+          "Could not retrieve comments for %d of %d videos.",
+          length(missed), length(video_ids)
+        ),
+        i = "`comments_retrieved` is NA for them."
+      ),
+      video_ids = missed,
+      parent = failure,
+      class = "tuber_comments_incomplete"
+    )
+  }
+  counts
 }
