@@ -34,7 +34,8 @@ NULL
 #' debugging and quota management.
 #'
 #' @param result The result object to add attributes to
-#' @param api_calls_made Number of API calls made to generate this result
+#' @param api_calls_made Number of requests answered to generate this result.
+#' Retries are not included; `yt_get_quota_usage()` counts them.
 #' @param quota_used Estimated quota units consumed by the operation. If
 #' `NULL`, no quota attribute is added.
 #' @param function_name Name of the calling function
@@ -79,6 +80,10 @@ add_tuber_attributes <- function(result,
 #' Helper function to handle pagination for YouTube API requests consistently.
 #' Collects items across multiple pages until max_results or max_pages is reached.
 #'
+#' An empty page after the first ends collection, even if it carries a page
+#' token. An empty first page is followed once, because stopping there could
+#' silently miss results.
+#'
 #' Every page after the first is asked for no more items than are still
 #' wanted. Asking for a full page and trimming it would leave
 #' \code{final_page_token} pointing past items that were never returned, so a
@@ -104,15 +109,24 @@ paginate_api_request <- function(initial_response,
   }
   page_token <- initial_response$nextPageToken
   page_count <- 1
+  polling_interval <- initial_response$pollingIntervalMillis
 
   while (!is.null(page_token) && is.character(page_token) &&
            length(all_items) < max_results && page_count < max_pages) {
     remaining <- max_results - length(all_items)
+    # Only live chat sends this: how long to wait before the next request.
+    if (!is.null(polling_interval)) {
+      pause(polling_interval / 1000)
+    }
     next_response <- fetch_next_page_fn(page_token, remaining)
+    polling_interval <- next_response$pollingIntervalMillis
     new_items <- extract_items_fn(next_response)
     page_token <- next_response$nextPageToken
     page_count <- page_count + 1
 
+    # An empty page here ends the list even when it carries a token. YouTube has
+    # been seen to serve empty pages forever after a playlist's last item, and
+    # live chat always returns a token, for polling.
     if (is.null(new_items) || length(new_items) == 0) {
       break
     }
@@ -128,7 +142,8 @@ paginate_api_request <- function(initial_response,
     items = all_items,
     page_count = page_count,
     has_more = !is.null(page_token) && is.character(page_token),
-    final_page_token = page_token
+    final_page_token = page_token,
+    polling_interval = polling_interval
   )
 }
 
@@ -150,7 +165,7 @@ tuber_request <- function(path, query = list(), auth = "token",
     req_url_path_append(prefix, path)
 
   if (length(query) > 0) {
-    req <- req_url_query(req, !!!query)
+    req <- req_url_query(req, !!!query, .multi = "explode")
   }
 
   req <- if (auth == "token") {
@@ -291,7 +306,7 @@ print.tuber_result <- function(x, ...) {
 
 #' Subset method for tuber results
 #'
-#' Preserves tuber metadata attributes when subsetting
+#' Keeps tuber metadata when the result is still a table or an API response
 #'
 #' @param x A tuber_result object
 #' @param ... Arguments passed to the underlying subset method
@@ -299,6 +314,12 @@ print.tuber_result <- function(x, ...) {
 #' @keywords internal
 `[.tuber_result` <- function(x, ...) {
   result <- NextMethod("[")
+
+  # A column pulled out of a table is a plain vector. Left classed, it prints
+  # API metadata and dplyr refuses to combine it with other vectors.
+  if (is.data.frame(x) && !is.data.frame(result)) {
+    return(result)
+  }
 
   # Preserve tuber attributes
   attrs <- attributes(x)
@@ -465,10 +486,15 @@ tuber_GET <- function(path, query, auth = "token") { # nolint: object_name_linte
     }
   }
 
+  # Every read retries here and nowhere else. Writes must not: YouTube may have
+  # acted on a POST whose response was lost. Each attempt spends quota.
   method <- if (grepl("^captions/", path)) "download" else "list"
-  track_quota_usage(path, method)
-
-  resp <- tuber_perform(tuber_request(path, query, auth))
+  resp <- call_api_with_retry(function() {
+    # Built first: a missing key or token fails here, before quota is charged.
+    req <- tuber_request(path, query, auth)
+    track_quota_usage(path, method)
+    tuber_perform(req)
+  })
 
   res <- if (grepl("^captions/", path)) {
     if (resp_has_body(resp)) resp_body_raw(resp) else raw(0)
@@ -645,7 +671,7 @@ tuber_check <- function(req) {
     NA_character_
   }
 
-  if (status == 403 && reason %in% c("quotaExceeded", "dailyLimitExceeded")) {
+  if (status == 403 && reason %in% quota_reasons) {
     abort(
       "YouTube API quota exhausted. Check project usage in Google Cloud Console.",
       class = c("tuber_quota_exhausted", "tuber_http_error"),

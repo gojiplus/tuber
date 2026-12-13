@@ -37,11 +37,9 @@ list_channel_members <- function(part = "snippet",
 
   query <- list(
     part = paste(part, collapse = ","),
-    maxResults = min(max_results, 1000),
     mode = mode
   )
 
-  if (!is.null(page_token)) query$pageToken <- page_token
   if (!is.null(has_access_to_level)) {
     assert_character(has_access_to_level, len = 1, .var.name = "has_access_to_level")
     query$hasAccessToLevel <- has_access_to_level
@@ -58,51 +56,16 @@ list_channel_members <- function(part = "snippet",
     query$filterByMemberChannelId <- paste(filter_by_member_channel_ids, collapse = ",")
   }
 
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    q <- query
-    if (!is.null(token)) q$pageToken <- token
-    q$maxResults <- min(remaining, query$maxResults)
-    tryCatch(
-      {
-        tuber_GET("members", query = q, auth = "token")
-      },
-      error = function(e) {
-        if (is_refused(e)) {
-          abort(
-            paste(
-              "Forbidden: Ensure the authenticated channel has Memberships",
-              "enabled and you are using OAuth2."
-            ),
-            parent = e,
-            class = "tuber_members_forbidden"
-          )
-        }
-        stop(e)
-      }
-    )
-  }
-
-  initial_res <- fetch_page(page_token)
-
-  paginated_data <- paginate_api_request(
-    initial_response = initial_res,
-    fetch_next_page_fn = fetch_page,
-    max_results = max_results
+  collected <- explain_refusal(
+    collect_pages("members", query, max_results, 1000, page_token = page_token, auth = "token"),
+    message = paste(
+      "Forbidden: Ensure the authenticated channel has Memberships",
+      "enabled and you are using OAuth2."
+    ),
+    class = "tuber_members_forbidden"
   )
 
-  if (!simplify) {
-    initial_res$items <- paginated_data$items
-    initial_res$nextPageToken <- paginated_data$final_page_token
-    return(add_tuber_attributes(
-      initial_res,
-      api_calls_made = paginated_data$page_count,
-      function_name = "list_channel_members",
-      results_found = length(paginated_data$items),
-      response_format = "list"
-    ))
-  }
-
-  res_df <- items_to_frame(paginated_data$items, function(x) {
+  list_result(collected, simplify, "list_channel_members", function(x) {
     data.frame(
       member_id = x$id %||% NA_character_,
       creator_channel_id = x$snippet$creatorChannelId %||% NA_character_,
@@ -125,12 +88,4 @@ list_channel_members <- function(part = "snippet",
       stringsAsFactors = FALSE
     )
   })
-
-  add_tuber_attributes(
-    res_df,
-    api_calls_made = paginated_data$page_count,
-    function_name = "list_channel_members",
-    results_found = nrow(res_df),
-    response_format = "data.frame"
-  )
 }

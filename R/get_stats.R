@@ -67,10 +67,10 @@ get_video_stats <- function(video_ids,
 
   result <- data.frame(
     video_id = details$id,
-    view_count = as.numeric(details$statistics_viewCount %||% NA),
-    like_count = as.numeric(details$statistics_likeCount %||% NA),
-    favorite_count = as.numeric(details$statistics_favoriteCount %||% NA),
-    comment_count = as.numeric(details$statistics_commentCount %||% NA),
+    view_count = video_statistic(details, "viewCount"),
+    like_count = video_statistic(details, "likeCount"),
+    favorite_count = video_statistic(details, "favoriteCount"),
+    comment_count = video_statistic(details, "commentCount"),
     stringsAsFactors = FALSE
   )
 

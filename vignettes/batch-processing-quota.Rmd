@@ -226,11 +226,9 @@ videos <- get_video_details(
   auth = "key"
 )
 
-# Access fields directly
-videos$title
-videos$viewCount
-videos$likeCount
-videos$channelTitle
+# Columns are named after the part and YouTube's field
+videos$snippet_title
+videos$snippet_channelTitle
 ```
 
 ### Using simplify = FALSE for Complex Data
@@ -257,17 +255,24 @@ video$contentDetails$duration
 
 ```{r field-patterns, eval=FALSE}
 # Video details
-videos$snippet.title # Title
-videos$snippet.description # Description
-videos$statistics.viewCount # View count
-videos$statistics.likeCount # Like count
-videos$contentDetails.duration # Duration (ISO 8601)
+videos <- get_video_details(
+  video_ids,
+  part = c("snippet", "statistics", "contentDetails")
+)
+videos$snippet_title
+videos$snippet_description
+videos$statistics_viewCount # Text; get_video_stats() returns numbers
+videos$contentDetails_duration # ISO 8601, such as "PT4M13S"
+
+# Tags and thumbnails are list columns, which write.csv() cannot save
+flat <- videos[!vapply(videos, is.list, logical(1))]
+write.csv(flat, "videos.csv", row.names = FALSE)
 
 # Channel details
-channels$snippet.title # Channel name
-channels$statistics.subscriberCount
-channels$statistics.videoCount
-channels$brandingSettings.channel.description
+channels <- get_channel_details(channel_ids = "UCuAXFkgsw1L7xaCfnd5JJOw")
+channels$title
+channels$subscriber_count
+channels$video_count
 
 # Comment extraction
 comments$text_display
@@ -292,10 +297,8 @@ tryCatch(
   {
     results <- yt_search(term = "R programming", max_results = 50)
   },
-  error = function(e) {
-    if (grepl("quota", e$message, ignore.case = TRUE)) {
-      message("Quota exceeded. Try again after: ", yt_get_quota_usage()$reset_time)
-    }
+  tuber_quota_exhausted = function(e) {
+    message("Quota exceeded. Try again after: ", yt_get_quota_usage()$reset_time[1])
   }
 )
 ```
@@ -350,7 +353,7 @@ analysis <- analyze_channel(
 
 # Summary statistics
 cat("Channel:", analysis$channel_info$title, "\n")
-cat("Subscribers:", analysis$channel_info$subscriberCount, "\n")
+cat("Subscribers:", analysis$channel_info$subscriber_count, "\n")
 cat("Average views:", analysis$performance_metrics$avg_views_per_video, "\n")
 cat("Engagement rate:", analysis$performance_metrics$engagement_rate, "\n")
 ```
@@ -389,16 +392,11 @@ playlist_videos <- list_playlist_items(
 # Extract video IDs
 video_ids <- playlist_videos$video_id
 
-# Get detailed stats for all videos in one call
-video_stats <- get_video_details(
-  video_ids = video_ids,
-  part = c("statistics", "contentDetails"),
-  auth = "key"
-)
+# Get statistics for all videos, 50 to a request
+video_stats <- get_video_stats(video_ids)
 
 # Analyze performance
-total_views <- sum(as.numeric(video_stats$viewCount), na.rm = TRUE)
-avg_duration <- mean(as.numeric(video_stats$duration), na.rm = TRUE)
+total_views <- sum(video_stats$view_count, na.rm = TRUE)
 ```
 
 ## Troubleshooting
@@ -419,7 +417,8 @@ avg_duration <- mean(as.numeric(video_stats$duration), na.rm = TRUE)
 - Double-check the video/channel ID format
 
 **Rate limiting (429 errors):**
-- Add delays with `Sys.sleep()` between requests
+- tuber retries reads up to three times, waiting longer each time
+- If errors persist, add delays with `Sys.sleep()` between requests
 
 ### Getting Help
 

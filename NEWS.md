@@ -1,3 +1,77 @@
+# tuber 3.1.0
+
+## Breaking changes
+
+* `get_all_comments()` and `download_caption()` let the original error through,
+  so `tryCatch(tuber_quota_exhausted = )` works. The classes
+  `tuber_comment_fetch_error` and `tuber_caption_download_error` are gone.
+* `set_comment_moderation_status()` refuses more than 50 comment IDs, the most
+  YouTube accepts. Splitting them could leave only some comments updated.
+* `list_abuse_report_reasons()` drops its `auth` argument and always uses OAuth.
+  It defaulted to an API key, which YouTube rejects for this endpoint. It also
+  sends several parts the way this endpoint documents.
+* `list_comment_threads()` drops `channel_id`. YouTube answers every such request
+  with "video not found". Use `all_threads_for_channel_id` for comments across a
+  channel's videos. The arguments after `video_id` move up one place, so name
+  them.
+
+## New features
+
+* `get_channel_details()` looks channels up by handle, with or without the
+  `@`: `get_channel_details(handles = "@GoogleDevelopers")`.
+* `yt_oauth(reauth = TRUE)` signs in again. Before, the only way out of a
+  revoked token was to delete the cache file.
+
+## Bug fixes
+
+* `list_live_chat_messages()` calls the right address. The old one does not
+  exist, so every request failed with a 404. The function also waits between pages for as long as
+  YouTube asks, and its raw response carries the last page's
+  `pollingIntervalMillis`.
+* `yt_oauth()` reuses the cached token only when it belongs to the app and
+  carries the scope you ask for. It used to ignore a new `app_id`, `app_secret`
+  or `scope` and pair the old token with the new app. It now signs in again and
+  replaces the cached token. `scope` defaults to `NULL`: keep the cached token's
+  scope, or ask for `"ssl"` when there is none.
+* Every read retries a timeout, a 5xx error or a rate limit, up to three times.
+  `yt_search()`, `list_comments()` and 14 others did not, so one server error
+  partway through lost all the pages already collected. Rate limits that
+  YouTube reports as a 403 are now retried too. Writes are still sent once.
+* Functions that take a vector of IDs look them up 50 at a time, the most
+  YouTube accepts, and return every one found. `list_playlists()`,
+  `list_video_categories()`, `list_playlist_items()`, `list_subscriptions()`, `list_comment_threads()` and
+  `list_live_broadcasts()` sent them all in one request and cut the result to
+  `max_results`.
+* `list_subscriptions(subscription_ids = )` uses OAuth, which YouTube requires
+  for that lookup. It defaulted to an API key.
+* `bulk_video_analysis()`, `analyze_channel()` and `analyze_trends()` report a
+  count as `NA` when no video discloses it. It was 0, which also made the
+  engagement rate 0, or far above 1 when the views were missing. Totals and
+  averages cover the videos whose counts are known.
+* `bulk_video_analysis()` and `analyze_channel()` warn, with class
+  `tuber_comments_incomplete`, when comments cannot be retrieved, and stop asking
+  once the quota is gone. They returned `NA` without a word.
+* `yt_oauth()` makes the token cache readable by its owner only, on macOS and
+  Linux. Existing files are tightened the next time they are read.
+* Pulling one column out of a result, as in `x[, "view_count"]`, returns a plain
+  vector. It kept the result's class, so `summary()` printed API metadata and
+  `dplyr::if_else()` and joins failed.
+* `tuber_cache_clear(pattern = "videoCategories")` clears that endpoint. Cache
+  keys were bare hashes, so no endpoint name ever matched.
+* `compare_channels()` no longer reports a repeated ID as a missing channel.
+
+## Documentation
+
+* `yt_search()` documents that YouTube can return the same item on more than one
+  page.
+* `get_video_details()` documents which columns are lists, and the batch
+  processing vignette uses column names that exist.
+* `list_popular_videos()` documents that YouTube's chart has covered only music,
+  movies and gaming since July 2025.
+* The "Using tuber" vignette runs its examples against canned API responses, so
+  its output matches what tuber returns. It had shown dislike counts, which
+  YouTube made private in December 2021, and a username lookup that failed.
+
 # tuber 3.0.0
 
 ## Breaking changes

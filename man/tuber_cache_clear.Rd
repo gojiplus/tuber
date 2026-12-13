@@ -7,7 +7,9 @@
 tuber_cache_clear(pattern = NULL, older_than = NULL)
 }
 \arguments{
-\item{pattern}{Regular expression pattern to match cache keys (NULL for all)}
+\item{pattern}{Regular expression that picks the endpoints to clear:
+`"videoCategories"`, `"i18nLanguages"` or `"i18nRegions"`. `NULL` clears
+all of them.}
 
 \item{older_than}{Clear entries older than this many seconds}
 }
@@ -19,4 +21,5 @@ Clear cache entries
 }
 \examples{
 tuber_cache_clear()
+tuber_cache_clear(pattern = "videoCategories")
 }

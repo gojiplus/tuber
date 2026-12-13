@@ -16,11 +16,11 @@ list_subscriptions(
   max_results = 50,
   page_token = NULL,
   simplify = TRUE,
-  auth = if (mine || my_recent_subscribers || my_subscribers) {
+  auth = if (mine || my_recent_subscribers || my_subscribers ||
+    !is.null(subscription_ids)) {
      "token"
  } else {
-  
-      "key"
+     "key"
  }
 )
 }
@@ -45,7 +45,9 @@ subscriptions.}
 
 \item{order}{Sort order: `"alphabetical"`, `"relevance"`, or `"unread"`.}
 
-\item{max_results}{Maximum total number of subscriptions to return.}
+\item{max_results}{Maximum total number of subscriptions to return.
+Ignored, with `page_token`, when `subscription_ids` is supplied: every
+subscription found is returned.}
 
 \item{page_token}{Optional page token at which to start.}
 
@@ -53,7 +55,7 @@ subscriptions.}
 response with all collected items.}
 
 \item{auth}{Authentication method, `"key"` or `"token"`. Authenticated-user
-filters require OAuth.}
+filters and `subscription_ids` require OAuth.}
 }
 \value{
 A data frame when `simplify = TRUE`; otherwise a subscriptions-list

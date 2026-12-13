@@ -3,6 +3,11 @@
 #' Retrieves live chat messages for a specific live chat.
 #' Note that live chat messages can only be retrieved for active live broadcasts.
 #'
+#' YouTube says how long to wait before asking for more messages, and this
+#' function waits that long between pages. A large `max_results` on a busy chat
+#' can therefore take a while. To keep polling, call it with `simplify = FALSE`,
+#' wait `pollingIntervalMillis`, and pass `nextPageToken` as `page_token`.
+#'
 #' @param live_chat_id Character. The id of the live chat.
 #' @param part Character. Parts to retrieve. Valid values are "snippet", "authorDetails". Default is
 #' "snippet,authorDetails".
@@ -41,11 +46,9 @@ list_live_chat_messages <- function(live_chat_id,
 
   query <- list(
     liveChatId = live_chat_id,
-    part = paste(part, collapse = ","),
-    maxResults = max(200, min(max_results, 2000))
+    part = paste(part, collapse = ",")
   )
 
-  if (!is.null(page_token)) query$pageToken <- page_token
   if (!is.null(language)) {
     assert_string(language, min.chars = 1, .var.name = "language")
     query$hl <- language
@@ -61,36 +64,17 @@ list_live_chat_messages <- function(live_chat_id,
     query$profileImageSize <- profile_image_size
   }
 
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    q <- query
-    if (!is.null(token)) q$pageToken <- token
-    # YouTube rejects a page size below 200, so the last page can still
-    # overshoot and be trimmed.
-    q$maxResults <- max(200, min(remaining, query$maxResults))
-    tuber_GET("liveChatMessages", query = q)
-  }
-
-  initial_res <- fetch_page(page_token)
-
-  paginated_data <- paginate_api_request(
-    initial_response = initial_res,
-    fetch_next_page_fn = fetch_page,
-    max_results = max_results
+  collected <- collect_pages(
+    "liveChat/messages",
+    query,
+    max_results,
+    page_size = 2000,
+    min_page_size = 200,
+    page_token = page_token,
+    auth = "token"
   )
 
-  if (!simplify) {
-    initial_res$items <- paginated_data$items
-    initial_res$nextPageToken <- paginated_data$final_page_token
-    return(add_tuber_attributes(
-      initial_res,
-      api_calls_made = paginated_data$page_count,
-      function_name = "list_live_chat_messages",
-      results_found = length(paginated_data$items),
-      response_format = "list"
-    ))
-  }
-
-  res_df <- items_to_frame(paginated_data$items, function(x) {
+  list_result(collected, simplify, "list_live_chat_messages", function(x) {
     data.frame(
       message_id = x$id %||% NA_character_,
       type = x$snippet$type %||% NA_character_,
@@ -111,12 +95,4 @@ list_live_chat_messages <- function(live_chat_id,
       stringsAsFactors = FALSE
     )
   })
-
-  add_tuber_attributes(
-    res_df,
-    api_calls_made = paginated_data$page_count,
-    function_name = "list_live_chat_messages",
-    results_found = nrow(res_df),
-    response_format = "data.frame"
-  )
 }

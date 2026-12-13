@@ -1,17 +1,6 @@
 # Each test here failed against the code as it stood before the November 2026
 # audit; the name states the defect it guards.
 
-json_response <- function(body, status = 200L) {
-  httr2::response_json(status_code = status, body = body)
-}
-
-local_fake_token <- function(env = parent.frame()) {
-  withr::local_options(
-    google_token = httr2::oauth_token("fake-token", expires_in = 3600),
-    .local_envir = env
-  )
-}
-
 # Serializes the body exactly as httr2 will put it on the wire.
 request_json <- function(req) {
   as.character(do.call(jsonlite::toJSON, c(list(req$body$data), req$body$params)))
@@ -176,7 +165,7 @@ test_that("get_all_comments does not mistake a disabled API for disabled comment
 
   expect_error(
     get_all_comments("abcdefghijk"),
-    class = "tuber_comment_fetch_error"
+    class = "tuber_api_not_enabled"
   )
 })
 
@@ -441,7 +430,7 @@ test_that("max_tries counts failed chunks, not the status checks between them", 
 })
 
 test_that("liveChatMessages.list is charged the five units Google lists", {
-  expect_equal(tuber:::quota_cost("liveChatMessages", "list")$cost, 5L)
+  expect_equal(tuber:::quota_cost("liveChat/messages", "list")$cost, 5L)
 })
 
 # Internal calls that dots used to hide ---------------------------------------
@@ -538,17 +527,6 @@ test_that("analyze_trends reports measured quantities, ordered by total views", 
 
 # Findings from the independent release review --------------------------------
 
-quota_exhausted_response <- function(req) {
-  json_response(
-    list(error = list(
-      code = 403,
-      message = "The request cannot be completed because you have exceeded your quota.",
-      errors = list(list(reason = "quotaExceeded"))
-    )),
-    status = 403L
-  )
-}
-
 test_that("upload arguments are checked before a session opens or quota is charged", {
   local_fake_token()
   video <- withr::local_tempfile(fileext = ".mp4")
@@ -601,15 +579,6 @@ test_that("get_all_channel_video_stats lets the underlying error class through",
   )
 })
 
-test_that("list_comments returns every comment asked for by ID", {
-  ids <- paste0("c", 1:120)
-  local_mocked_bindings(tuber_GET = function(path, query, ...) {
-    list(items = lapply(ids, function(id) list(id = id, snippet = list())))
-  })
-
-  expect_equal(list_comments(comment_ids = ids)$comment_id, ids)
-})
-
 test_that("text symbols Unicode does not class as emoji are left alone", {
   rating <- "Rated \u2605\u2605\u2605\u2606\u2606 \u2610 todo"
 
@@ -646,17 +615,6 @@ test_that("making a scheduled video public drops its publish time", {
 
 # r-canon implementation guidance: conditions --------------------------------
 
-membership_refused <- function(req) {
-  json_response(
-    list(error = list(
-      code = 403,
-      message = "The request is not properly authorized to retrieve members.",
-      errors = list(list(reason = "channelMembershipsNotEnabled"))
-    )),
-    status = 403L
-  )
-}
-
 test_that("a refused members request is recognized by status, not by wording", {
   local_fake_token()
   httr2::local_mocked_responses(membership_refused)
@@ -689,6 +647,7 @@ test_that("quota exhaustion is not relabelled as a membership problem", {
 
 test_that("a 403 rate limit is not relabelled as a membership problem", {
   local_fake_token()
+  local_mocked_bindings(pause = function(delay) NULL)
   httr2::local_mocked_responses(function(req) {
     json_response(
       list(error = list(

@@ -12,6 +12,6 @@
 \item{...}{Arguments passed to the underlying subset method}
 }
 \description{
-Preserves tuber metadata attributes when subsetting
+Keeps tuber metadata when the result is still a table or an API response
 }
 \keyword{internal}

@@ -1,7 +1,7 @@
 #' Get Channel Details
 #'
-#' Retrieves channels by ID, legacy username, or the authenticated user's
-#' channel. Supply exactly one filter.
+#' Retrieves channels by ID, handle, legacy username, or the authenticated
+#' user's channel. Supply exactly one filter.
 #'
 #' @param channel_ids Optional character vector of channel IDs.
 #' @param usernames Optional character vector of legacy YouTube usernames.
@@ -13,6 +13,9 @@
 #' @param batch_size Number of channel IDs per request, at most 50.
 #' @param auth Authentication method, `"key"` or `"token"`. `mine = TRUE`
 #' requires OAuth.
+#' @param handles Optional character vector of YouTube handles, with or without
+#' the leading `@`. YouTube looks up one handle per request, so each costs one
+#' quota unit. A handle that matches no channel adds no row.
 #'
 #' @return A data frame when `simplify = TRUE`; otherwise a channels-list
 #' response.
@@ -22,6 +25,7 @@
 #' \dontrun{
 #' get_channel_details(channel_ids = "UCT5Cx1l4IS3wHkJXNyuj4TA")
 #' get_channel_details(usernames = c("GoogleDevelopers", "PBS"))
+#' get_channel_details(handles = "@GoogleDevelopers")
 #' get_my_channel()
 #' }
 get_channel_details <- function(channel_ids = NULL,
@@ -31,7 +35,8 @@ get_channel_details <- function(channel_ids = NULL,
                                 language = NULL,
                                 simplify = TRUE,
                                 batch_size = 50,
-                                auth = if (mine) "token" else "key") {
+                                auth = if (mine) "token" else "key",
+                                handles = NULL) {
   assert_flag(mine, .var.name = "mine")
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_flag(simplify, .var.name = "simplify")
@@ -55,6 +60,15 @@ get_channel_details <- function(channel_ids = NULL,
       .var.name = "usernames"
     )
   }
+  if (!is.null(handles)) {
+    assert_character(
+      handles,
+      min.len = 1,
+      any.missing = FALSE,
+      pattern = "^@?[^@[:space:]]+$",
+      .var.name = "handles"
+    )
+  }
   if (!is.null(language)) {
     assert_string(language, min.chars = 1, .var.name = "language")
   }
@@ -62,11 +76,12 @@ get_channel_details <- function(channel_ids = NULL,
   filter_count <- sum(
     !is.null(channel_ids),
     !is.null(usernames),
+    !is.null(handles),
     mine
   )
   if (filter_count != 1) {
     abort(
-      "Supply exactly one of `channel_ids`, `usernames`, or `mine = TRUE`.",
+      "Supply exactly one of `channel_ids`, `usernames`, `handles`, or `mine = TRUE`.",
       class = "tuber_invalid_channel_filter"
     )
   }
@@ -76,34 +91,38 @@ get_channel_details <- function(channel_ids = NULL,
 
   part_query <- paste(part, collapse = ",")
   request <- function(query) {
-    call_api_with_retry(
-      tuber_GET,
-      path = "channels",
-      query = query,
-      auth = auth
-    )
+    tuber_GET("channels", query = query, auth = auth)
   }
   items <- list()
   api_calls <- 0L
 
   if (!is.null(channel_ids)) {
-    channel_ids <- unique(channel_ids)
-    batches <- split(channel_ids, ceiling(seq_along(channel_ids) / batch_size))
-    for (batch in batches) {
-      response <- request(list(
-        part = part_query,
-        id = paste(batch, collapse = ","),
-        hl = language
-      ))
-      items <- c(items, response$items %||% list())
-      api_calls <- api_calls + 1L
-    }
+    collected <- collect_by_ids(
+      "channels",
+      list(part = part_query, hl = language),
+      channel_ids,
+      auth = auth,
+      batch_size = batch_size
+    )
+    items <- collected$response$items
+    api_calls <- collected$api_calls
   } else if (!is.null(usernames)) {
     usernames <- unique(usernames)
     for (username in usernames) {
       response <- request(list(
         part = part_query,
         forUsername = username,
+        hl = language
+      ))
+      items <- c(items, response$items %||% list())
+      api_calls <- api_calls + 1L
+    }
+  } else if (!is.null(handles)) {
+    handles <- unique(sub("^@", "", handles))
+    for (handle in handles) {
+      response <- request(list(
+        part = part_query,
+        forHandle = handle,
         hl = language
       ))
       items <- c(items, response$items %||% list())

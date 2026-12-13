@@ -32,13 +32,18 @@ When \code{simplify = TRUE} (default): a data frame whose columns mirror the
 requested API parts. Since `part` is user-selectable, these columns retain
 YouTube's field names rather than the fixed snake-case schemas used by
 `list_*()` functions. Owner-only parts cannot be simplified.
+Fields nested more than one level down, such as `snippet_tags`,
+`snippet_thumbnails` and `contentDetails_regionRestriction`, are list
+columns, which `write.csv()` cannot save. `get_video_stats()` returns numeric
+counts and no list columns.
 When \code{simplify = FALSE}: List with items containing video details.
 
 The result includes metadata as attributes:
-- \code{api_calls_made}: Number of API calls made
-- \code{quota_used}: Estimated quota units consumed
-- \code{videos_requested}: Number of videos requested
-- \code{results_found}: Number of videos found
+- \code{tuber_api_calls}: Number of requests answered
+- \code{tuber_results_found}: Number of videos found
+
+Retries are not included in \code{tuber_api_calls};
+\code{\link{yt_get_quota_usage}} counts them.
 }
 \description{
 Get details for one or more YouTube videos efficiently using batch processing.

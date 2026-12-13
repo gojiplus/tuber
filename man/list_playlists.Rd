@@ -25,7 +25,8 @@ list_playlists(
 
 \item{part}{Character vector of playlist resource parts.}
 
-\item{max_results}{Maximum total number of playlists to return.}
+\item{max_results}{Maximum total number of playlists to return. Ignored, with
+`page_token`, when `playlist_ids` is supplied: every playlist found is returned.}
 
 \item{language}{Optional language code for localized text.}
 

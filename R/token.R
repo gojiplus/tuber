@@ -14,6 +14,30 @@ NULL
 .oauth_auth_url <- "https://accounts.google.com/o/oauth2/auth"
 .oauth_token_url <- "https://oauth2.googleapis.com/token"
 
+.oauth_scopes <- c(
+  ssl = "https://www.googleapis.com/auth/youtube.force-ssl",
+  basic = "https://www.googleapis.com/auth/youtube",
+  own_account_readonly = "https://www.googleapis.com/auth/youtube.readonly",
+  upload_and_manage_own_videos = "https://www.googleapis.com/auth/youtube.upload",
+  channel_memberships =
+    "https://www.googleapis.com/auth/youtube.channel-memberships.creator",
+  partner = "https://www.googleapis.com/auth/youtubepartner",
+  partner_audit = "https://www.googleapis.com/auth/youtubepartner-channel-audit"
+)
+
+.reauth_hint <- "Run `yt_oauth(reauth = TRUE)` to authenticate again."
+
+#' Scopes Google granted with a token
+#'
+#' @param token An httr2 token. Google lists the scopes, separated by spaces, in
+#'   the token response, and httr2 keeps them.
+#' @return A character vector, or `NULL` when the token does not say.
+#' @keywords internal
+#' @noRd
+.granted_scopes <- function(token) {
+  if (is.null(token$scope)) NULL else strsplit(token$scope, " ", fixed = TRUE)[[1]]
+}
+
 #' Build the OAuth client for a set of app credentials
 #'
 #' @param app_id Client ID from Google Cloud Console
@@ -62,7 +86,7 @@ yt_access_token <- function() {
       abort(
         c(
           "The access token has expired and cannot be refreshed.",
-          i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+          i = .reauth_hint
         ),
         class = "tuber_token_expired"
       )
@@ -73,7 +97,7 @@ yt_access_token <- function() {
         abort(
           c(
             "Could not refresh the access token.",
-            i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+            i = .reauth_hint
           ),
           parent = e,
           class = "tuber_token_refresh_failed"
@@ -88,7 +112,7 @@ yt_access_token <- function() {
     abort(
       c(
         "The stored token carries no access token.",
-        i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+        i = .reauth_hint
       ),
       class = "tuber_token_invalid"
     )
@@ -119,6 +143,7 @@ yt_access_token <- function() {
     inherits(saved$token, "httr2_token") &&
     inherits(saved$client, "httr2_oauth_client")
   if (usable) {
+    .restrict_to_owner(path)
     return(saved)
   }
 
@@ -156,9 +181,67 @@ yt_access_token <- function() {
     )
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  # saveRDS() keeps an existing file's mode and gives a new one the umask's, so
+  # both are set before the secret is written.
+  .restrict_to_owner(path)
+  umask <- Sys.umask("077")
+  on.exit(Sys.umask(umask), add = TRUE)
   saveRDS(
     structure(list(token = token, client = client), class = "tuber_token_cache"),
     file = path
   )
   invisible(path)
+}
+
+#' Save a token, treating a failed save as survivable
+#'
+#' The token still works for this session, so a full disk is a warning. Refusing
+#' to clobber httr's cache is deliberate and propagates. (tryCatch() matches its
+#' *last* listed handler first, so an `error =` arm would swallow the specific
+#' condition; hence the explicit test.)
+#'
+#' @inheritParams .save_token_file
+#' @return NULL, invisibly.
+#' @keywords internal
+#' @noRd
+.try_save_token <- function(token, client, path) {
+  saved <- tryCatch(.save_token_file(token, client, path), error = function(e) e)
+  if (inherits(saved, "tuber_token_would_clobber")) {
+    stop(saved)
+  }
+  if (inherits(saved, "error")) {
+    warn(
+      c(
+        paste0("Could not save the OAuth token to ", path, "."),
+        i = "The token still works for this session."
+      ),
+      parent = saved,
+      class = "tuber_token_save_error"
+    )
+  }
+  invisible(NULL)
+}
+
+#' Make a token file readable by its owner only
+#'
+#' The file holds a refresh token and the client secret. Windows protects it
+#' through the user profile's access list, which file modes do not change.
+#'
+#' @param path A file. Anything else, such as a directory passed by mistake, is
+#'   left alone.
+#' @return NULL, invisibly.
+#' @keywords internal
+#' @noRd
+.restrict_to_owner <- function(path) {
+  if (.Platform$OS.type != "unix" || !utils::file_test("-f", path)) {
+    return(invisible(NULL))
+  }
+  open_to_others <- as.integer(file.mode(path) & as.octmode("077")) != 0L
+  if (open_to_others && !isTRUE(Sys.chmod(path, "0600", use_umask = FALSE))) {
+    warn(
+      paste0("Other users may be able to read the OAuth token in ", path, "."),
+      class = "tuber_token_exposed"
+    )
+  }
+  invisible(NULL)
 }

@@ -106,18 +106,7 @@ analyze_channel <- function(channel_id,
         message("Fetching comments...")
         # Keyed on the rows that came back, not the IDs that were asked for:
         # a private or deleted upload is in the playlist but not in the details.
-        videos_info$comments_retrieved <- vapply(videos_info$id, function(vid) {
-          tryCatch(
-            {
-              comments <- get_all_comments(
-                video_id = vid,
-                auth = auth
-              )
-              if (is.data.frame(comments)) nrow(comments) else length(comments)
-            },
-            error = function(e) NA_integer_
-          )
-        }, integer(1), USE.NAMES = FALSE)
+        videos_info$comments_retrieved <- count_comments(videos_info$id, auth)
       }
     } else {
       videos_info <- data.frame()
@@ -129,20 +118,19 @@ analyze_channel <- function(channel_id,
   performance_metrics <- list()
 
   if (nrow(videos_info) > 0) {
-    # Convert statistics to numeric for calculations
-    videos_info$view_count_num <- as.numeric(videos_info$statistics_viewCount %||% 0)
-    videos_info$like_count_num <- as.numeric(videos_info$statistics_likeCount %||% 0)
-    videos_info$comment_count_num <- as.numeric(videos_info$statistics_commentCount %||% 0)
+    videos_info$view_count_num <- video_statistic(videos_info, "viewCount")
+    videos_info$like_count_num <- video_statistic(videos_info, "likeCount")
+    videos_info$comment_count_num <- video_statistic(videos_info, "commentCount")
 
     performance_metrics <- list(
-      avg_views_per_video = mean(videos_info$view_count_num, na.rm = TRUE),
-      median_views_per_video = median(videos_info$view_count_num, na.rm = TRUE),
-      avg_likes_per_video = mean(videos_info$like_count_num, na.rm = TRUE),
-      avg_comments_per_video = mean(videos_info$comment_count_num, na.rm = TRUE),
-      total_recent_views = sum(videos_info$view_count_num, na.rm = TRUE),
-      engagement_rate = mean(
+      avg_views_per_video = of_known(videos_info$view_count_num, mean),
+      median_views_per_video = of_known(videos_info$view_count_num, median),
+      avg_likes_per_video = of_known(videos_info$like_count_num, mean),
+      avg_comments_per_video = of_known(videos_info$comment_count_num, mean),
+      total_recent_views = of_known(videos_info$view_count_num, sum),
+      engagement_rate = of_known(
         videos_info$like_count_num / pmax(videos_info$view_count_num, 1),
-        na.rm = TRUE
+        mean
       ),
       videos_analyzed = nrow(videos_info),
       top_performing_video = if (nrow(videos_info) > 0) {
@@ -208,6 +196,8 @@ compare_channels <- function(channel_ids,
   assert_choice(auth, c("token", "key"), .var.name = "auth")
   assert_flag(simplify, .var.name = "simplify")
 
+  # A repeated ID comes back once, and must not count as a missing channel.
+  channel_ids <- unique(channel_ids)
   message("Comparing ", length(channel_ids), " channels...")
 
   # Get channel information
@@ -376,28 +366,11 @@ analyze_trends <- function(search_terms,
           auth = auth
         )
 
-        detail_rows <- nrow(videos_details)
         details <- data.frame(
-          video_id = if ("id" %in% names(videos_details)) {
-            videos_details$id
-          } else {
-            rep(NA_character_, detail_rows)
-          },
-          view_count = if ("statistics_viewCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_viewCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
-          like_count = if ("statistics_likeCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_likeCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
-          comment_count = if ("statistics_commentCount" %in% names(videos_details)) {
-            as.numeric(videos_details$statistics_commentCount)
-          } else {
-            rep(NA_real_, detail_rows)
-          },
+          video_id = videos_details$id,
+          view_count = video_statistic(videos_details, "viewCount"),
+          like_count = video_statistic(videos_details, "likeCount"),
+          comment_count = video_statistic(videos_details, "commentCount"),
           stringsAsFactors = FALSE
         )
         search_data <- data.frame(
@@ -433,20 +406,12 @@ analyze_trends <- function(search_terms,
     # Calculate trend metrics
     trend_summary <- combined_data |>
       group_by(search_term) |>
-      summarise(
+      summarize(
         total_videos = n(),
-        avg_views = if (all(is.na(view_count))) NA_real_ else mean(view_count, na.rm = TRUE),
-        total_views = sum(view_count, na.rm = TRUE),
-        avg_engagement = if (all(is.na(like_count)) || all(is.na(view_count))) {
-          NA_real_
-        } else {
-          mean(like_count / pmax(view_count, 1), na.rm = TRUE)
-        },
-        top_video_views = if (all(is.na(view_count))) {
-          NA_real_
-        } else {
-          max(view_count, na.rm = TRUE)
-        },
+        avg_views = of_known(view_count, mean),
+        total_views = of_known(view_count, sum),
+        avg_engagement = of_known(like_count / pmax(view_count, 1), mean),
+        top_video_views = of_known(view_count, max),
         .groups = "drop"
       ) |>
       arrange(desc(total_views))
@@ -533,21 +498,12 @@ bulk_video_analysis <- function(video_ids,
     )
   }
 
-  # Convert to numeric for analysis
-  videos_data$view_count_num <- as.numeric(videos_data$statistics_viewCount %||% 0)
-  videos_data$like_count_num <- as.numeric(videos_data$statistics_likeCount %||% 0)
-  videos_data$comment_count_num <- as.numeric(videos_data$statistics_commentCount %||% 0)
+  videos_data$view_count_num <- video_statistic(videos_data, "viewCount")
+  videos_data$like_count_num <- video_statistic(videos_data, "likeCount")
+  videos_data$comment_count_num <- video_statistic(videos_data, "commentCount")
 
   if (include_comments) {
-    videos_data$comments_retrieved <- vapply(videos_data$id, function(video_id) {
-      tryCatch(
-        {
-          comments <- get_all_comments(video_id = video_id, auth = auth)
-          if (is.data.frame(comments)) nrow(comments) else length(comments)
-        },
-        error = function(e) NA_integer_
-      )
-    }, integer(1))
+    videos_data$comments_retrieved <- count_comments(videos_data$id, auth)
   }
 
   # Calculate engagement metrics
@@ -565,10 +521,10 @@ bulk_video_analysis <- function(video_ids,
   # Overall statistics
   summary_stats <- list(
     total_videos = nrow(videos_data),
-    total_views = sum(videos_data$view_count_num, na.rm = TRUE),
-    avg_views = mean(videos_data$view_count_num, na.rm = TRUE),
-    median_views = median(videos_data$view_count_num, na.rm = TRUE),
-    avg_engagement_rate = mean(videos_data$engagement_rate, na.rm = TRUE),
+    total_views = of_known(videos_data$view_count_num, sum),
+    avg_views = of_known(videos_data$view_count_num, mean),
+    median_views = of_known(videos_data$view_count_num, median),
+    avg_engagement_rate = of_known(videos_data$engagement_rate, mean),
     top_performer = videos_data[
       which.max(videos_data$view_count_num),
       c("snippet_title", "view_count_num")
@@ -590,4 +546,45 @@ bulk_video_analysis <- function(video_ids,
 
   message("Bulk video analysis complete!")
   result
+}
+
+#' Count the comments on each video
+#'
+#' The caller has already paid for the video data, so a failure here is a
+#' warning that says what is missing. No further video is tried once the quota
+#' is gone.
+#'
+#' @param video_ids Character vector of video IDs.
+#' @param auth `"key"` or `"token"`.
+#' @return An integer vector, `NA` where the comments could not be retrieved.
+#' @keywords internal
+#' @noRd
+count_comments <- function(video_ids, auth) {
+  counts <- rep(NA_integer_, length(video_ids))
+  failure <- NULL
+  for (i in seq_along(video_ids)) {
+    comments <- tryCatch(get_all_comments(video_ids[[i]], auth = auth), error = identity)
+    if (inherits(comments, "error")) {
+      failure <- failure %||% comments
+      if (inherits(comments, "tuber_quota_exhausted")) break
+    } else {
+      counts[[i]] <- nrow(comments)
+    }
+  }
+  if (!is.null(failure)) {
+    missed <- video_ids[is.na(counts)]
+    warn(
+      c(
+        sprintf(
+          "Could not retrieve comments for %d of %d videos.",
+          length(missed), length(video_ids)
+        ),
+        i = "`comments_retrieved` is NA for them."
+      ),
+      video_ids = missed,
+      parent = failure,
+      class = "tuber_comments_incomplete"
+    )
+  }
+  counts
 }

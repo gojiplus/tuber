@@ -40,6 +40,12 @@ A data.frame or list of live chat messages.
 Retrieves live chat messages for a specific live chat.
 Note that live chat messages can only be retrieved for active live broadcasts.
 }
+\details{
+YouTube says how long to wait before asking for more messages, and this
+function waits that long between pages. A large `max_results` on a busy chat
+can therefore take a while. To keep polling, call it with `simplify = FALSE`,
+wait `pollingIntervalMillis`, and pass `nextPageToken` as `page_token`.
+}
 \examples{
 \dontrun{
 # Set API token via yt_oauth() first

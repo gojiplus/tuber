@@ -6,7 +6,6 @@
 \usage{
 list_comment_threads(
   video_id = NULL,
-  channel_id = NULL,
   thread_ids = NULL,
   all_threads_for_channel_id = NULL,
   part = c("id", "snippet"),
@@ -20,8 +19,6 @@ list_comment_threads(
 \arguments{
 \item{video_id}{Optional video ID.}
 
-\item{channel_id}{Optional channel ID.}
-
 \item{thread_ids}{Optional character vector of comment-thread IDs.}
 
 \item{all_threads_for_channel_id}{Optional channel ID for all threads
@@ -31,7 +28,8 @@ related to that channel.}
 
 \item{text_format}{Comment text format, `"html"` or `"plainText"`.}
 
-\item{max_results}{Maximum total number of threads to return.}
+\item{max_results}{Maximum total number of threads to return. Ignored, with
+`page_token`, when `thread_ids` is supplied: every thread found is returned.}
 
 \item{page_token}{Optional page token at which to start.}
 

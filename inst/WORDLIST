@@ -24,6 +24,7 @@ benchmarking
 cacheable
 contentDetails
 creativeCommon
+csv
 decrypted
 deduplication
 df
@@ -50,6 +51,8 @@ maxResults
 maxres
 monetization
 mostPopular
+nLanguages
+nRegions
 nextPageToken
 oauth
 onBehalfOfContentOwner
@@ -64,6 +67,7 @@ publishAt
 purrr
 quotaExceeded
 rds
+regionRestriction
 req
 resends
 resumable
@@ -79,6 +83,7 @@ tidyverse
 ttml
 uploader
 util
+videoCategories
 videoNotFound
 videocats
 viewCount

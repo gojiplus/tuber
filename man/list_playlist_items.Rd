@@ -25,7 +25,8 @@ Supply exactly one of `playlist_id` or `playlist_item_ids`.}
 
 \item{part}{Character vector of playlist-item resource parts.}
 
-\item{max_results}{Maximum total number of items to return.}
+\item{max_results}{Maximum total number of items to return. Ignored, with
+`page_token`, when `playlist_item_ids` is supplied: every item found is returned.}
 
 \item{page_token}{Optional page token at which to start.}
 

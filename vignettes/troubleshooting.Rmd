@@ -33,8 +33,10 @@ This vignette addresses the most common issues users encounter when setting up a
 
 Your OAuth scope or API key does not have the required permissions.
 
-- For OAuth, call `yt_oauth()` with a token path that does not contain a usable
-  token, or remove the cached token reported by `formals(yt_oauth())$token`.
+- For OAuth, ask for the scope you need, for example
+  `yt_oauth(scope = "channel_memberships")`. tuber signs in again when the cached
+  token does not carry it.
+- If Google has revoked or expired the token, run `yt_oauth(reauth = TRUE)`.
 - For API keys, confirm that the key's project has the YouTube Data API enabled.
 - Private data and every write operation require OAuth.
 
@@ -104,13 +106,14 @@ partner.
 
 ### Channel lookup fails
 
-**Cause**: Channel usernames may have changed to custom URLs.
+**Cause**: The name in a channel's URL is usually a handle
+(`youtube.com/@GoogleDevelopers`), not a legacy username.
 
-**Solution**: Use channel IDs instead of usernames when possible:
+**Solution**: Look the channel up by handle, then keep its channel ID. Owners
+can change a handle; the ID stays the same.
 ```r
-# Instead of username
-get_channel_details(channel_ids = "UC_x5XG1OV2P6uZZ5FSM9Ttw")
-get_channel_details(usernames = "oldusername")
+channel <- get_channel_details(handles = "@GoogleDevelopers")
+channel$channel_id
 ```
 
 ## Performance Tips

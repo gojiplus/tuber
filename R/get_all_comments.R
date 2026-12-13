@@ -46,12 +46,7 @@ get_all_comments <- function(video_id,
         )
         return(NULL)
       }
-      abort(
-        "Unable to retrieve comments for this video.",
-        video_id = video_id,
-        parent = error,
-        class = "tuber_comment_fetch_error"
-      )
+      stop(error)
     }
   )
 

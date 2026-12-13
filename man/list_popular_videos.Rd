@@ -38,7 +38,10 @@ A data frame when `simplify = TRUE`; otherwise a videos-list
 response.
 }
 \description{
-Retrieves the `mostPopular` videos chart.
+Retrieves the `mostPopular` videos chart. Since July 21, 2025, YouTube fills it
+from its Trending Music, Movies and Gaming charts, not from all videos, so
+results are not comparable with earlier ones. See the
+[revision history](https://developers.google.com/youtube/v3/revision_history).
 }
 \examples{
 \dontrun{

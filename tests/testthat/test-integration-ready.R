@@ -13,6 +13,15 @@ test_that("get_channel_details works", {
   expect_true(!is.null(result))
 })
 
+test_that("get_channel_details resolves handles", {
+  skip_on_cran()
+  skip_if_no_api_key()
+
+  result <- get_channel_details(handles = "@GoogleDevelopers", part = "id")
+
+  expect_equal(result$channel_id, "UC_x5XG1OV2P6uZZ5FSM9Ttw")
+})
+
 test_that("get_channel_details resolves legacy usernames", {
   skip_on_cran()
   skip_if_no_api_key()
@@ -63,7 +72,7 @@ test_that("get_video_details (single) works", {
   skip_on_cran()
   skip_if_no_api_key()
 
-  result <- get_video_details(video_ids = "dQw4w9WgXcQ", auth = "key")
+  result <- get_video_details(video_ids = "dQw4w9WgXcQ", simplify = FALSE, auth = "key")
 
   expect_true(is.list(result))
   expect_true(length(result$items) > 0)
@@ -240,4 +249,21 @@ test_that("list_channel_sections works", {
   )
 
   expect_true(!is.null(result))
+})
+
+test_that("handles and ID lookups past 50 work against the live API", {
+  skip_on_cran()
+  skip_if_no_api_key()
+
+  channel <- get_channel_details(handles = "@GoogleDevelopers")
+  playlists <- list_playlists(channel_id = channel$channel_id, max_results = 60)
+  expect_equal(nrow(playlists), 60L)
+  expect_setequal(
+    list_playlists(playlist_ids = playlists$playlist_id)$playlist_id,
+    playlists$playlist_id
+  )
+  expect_gt(nrow(list_comment_threads(
+    all_threads_for_channel_id = channel$channel_id,
+    max_results = 5
+  )), 0)
 })

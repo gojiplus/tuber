@@ -106,10 +106,18 @@ with_retry <- function(expr,
     }
 
     # Wait before retry
-    Sys.sleep(delay)
+    pause(delay)
     attempt <- attempt + 1
   }
 }
+
+# YouTube's 403 reason codes. An exhausted quota lasts until midnight Pacific
+# time, so retrying is useless; a rate limit passes within seconds.
+quota_reasons <- c("quotaExceeded", "dailyLimitExceeded")
+rate_limit_reasons <- c("rateLimitExceeded", "userRateLimitExceeded")
+
+# A separate function so that tests can skip the wait.
+pause <- function(delay) Sys.sleep(delay)
 
 #' Was this request refused for lack of permission?
 #'
@@ -122,13 +130,9 @@ with_retry <- function(expr,
 #' @keywords internal
 #' @noRd
 is_refused <- function(error) {
-  usage_limits <- c(
-    "quotaExceeded", "dailyLimitExceeded",
-    "rateLimitExceeded", "userRateLimitExceeded"
-  )
   inherits(error, "tuber_http_error") &&
     isTRUE(error$status_code == 403) &&
-    !isTRUE(error$reason %in% usage_limits)
+    !isTRUE(error$reason %in% c(quota_reasons, rate_limit_reasons))
 }
 
 #' Check if an error is transient and worth retrying
@@ -141,7 +145,9 @@ is_transient_error <- function(error) {
     error$response$status_code %||%
     attr(error, "status_code", exact = TRUE)
   if (!is.null(status) && length(status) == 1 && !is.na(status)) {
-    return(status %in% c(408L, 429L) || (status >= 500L && status <= 599L))
+    rate_limited <- status == 429L ||
+      (status == 403L && isTRUE(error$reason %in% rate_limit_reasons))
+    return(rate_limited || status == 408L || (status >= 500L && status <= 599L))
   }
 
   if (inherits(error, "httr2_failure")) {

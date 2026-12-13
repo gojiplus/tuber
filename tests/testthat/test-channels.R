@@ -368,3 +368,50 @@ test_that("get_all_channel_video_stats handles missing publishedAt field", {
     }
   )
 })
+
+test_that("get_channel_details looks up handles one request at a time", {
+  queries <- list()
+  local_mocked_bindings(
+    tuber_GET = function(path, query, auth) {
+      expect_equal(path, "channels")
+      expect_equal(auth, "key")
+      queries[[length(queries) + 1L]] <<- query
+      if (query$forHandle == "nosuchchannel") {
+        return(list(items = NULL))
+      }
+      list(items = list(list(id = paste0("UC-", query$forHandle))))
+    }
+  )
+
+  result <- get_channel_details(
+    handles = c("@PBS", "PBS", "nosuchchannel", "GoogleDevelopers"),
+    part = "id"
+  )
+
+  expect_equal(
+    vapply(queries, `[[`, character(1), "forHandle"),
+    c("PBS", "nosuchchannel", "GoogleDevelopers")
+  )
+  expect_true(all(vapply(queries, function(query) {
+    is.null(query$id) && is.null(query$forUsername) && is.null(query$mine)
+  }, logical(1))))
+  expect_equal(result$channel_id, c("UC-PBS", "UC-GoogleDevelopers"))
+  expect_equal(attr(result, "tuber_api_calls"), 3L)
+})
+
+test_that("get_channel_details rejects bad or combined handle filters", {
+  local_mocked_bindings(
+    tuber_GET = function(...) stop("no request should be made")
+  )
+
+  expect_error(get_channel_details(handles = "@"), "handles")
+  expect_error(get_channel_details(handles = ""), "handles")
+  expect_error(
+    get_channel_details(handles = "@PBS", usernames = "PBS"),
+    class = "tuber_invalid_channel_filter"
+  )
+  expect_error(
+    get_channel_details(handles = "@PBS", mine = TRUE),
+    class = "tuber_invalid_channel_filter"
+  )
+})

@@ -53,24 +53,18 @@ list_channel_sections <- function(channel_id = NULL,
     )
   }
 
-  query <- list(part = paste(part, collapse = ","))
-  if (!is.null(channel_id)) query$channelId <- channel_id
-  if (!is.null(section_ids)) query$id <- paste(section_ids, collapse = ",")
-  if (mine) query$mine <- "true"
-
-  response <- tuber_GET("channelSections", query = query, auth = auth)
-  items <- response$items %||% list()
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      function_name = "list_channel_sections",
-      results_found = length(items),
-      response_format = "list"
-    ))
+  query <- list(
+    part = paste(part, collapse = ","),
+    channelId = channel_id,
+    mine = if (mine) "true" else NULL
+  )
+  collected <- if (is.null(section_ids)) {
+    list(response = tuber_GET("channelSections", query = query, auth = auth), api_calls = 1L)
+  } else {
+    collect_by_ids("channelSections", query, section_ids, auth = auth)
   }
 
-  result <- items_to_frame(items, function(item) {
+  list_result(collected, simplify, "list_channel_sections", function(item) {
     snippet <- item$snippet %||% list()
     content <- item$contentDetails %||% list()
     data.frame(
@@ -87,11 +81,4 @@ list_channel_sections <- function(channel_id = NULL,
       stringsAsFactors = FALSE
     )
   })
-
-  add_tuber_attributes(
-    result,
-    function_name = "list_channel_sections",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

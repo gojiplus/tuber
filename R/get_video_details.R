@@ -10,47 +10,26 @@ conditional_unnest_wider <- function(data_input, var) {
 # Added to squash notes on devtools check.
 utils::globalVariables(c("kind", "etag", "items", "snippet"))
 
+# Flattens one level of each resource part. Fields nested deeper, such as
+# thumbnails and tags, stay list columns.
 json_to_df <- function(res) {
-  intermediate <- res |>
+  flat <- res |>
     enframe() |>
     pivot_wider() |>
     unnest(cols = c(kind, etag)) |>
-    # reflect level of nesting in column name
     rename(response_kind = kind, response_etag = etag) |>
     unnest(items) |>
     unnest_wider(col = items) |>
-    # reflect level of nesting in column name for those that may not be unique
-    rename(items_kind = kind, items_etag = etag) |>
-    # snippet may not be present (e.g., when only statistics is requested)
-    conditional_unnest_wider(var = "snippet")
+    rename(items_kind = kind, items_etag = etag)
 
-  intermediate_2 <- intermediate |>
-    # fields that may not be available:
-    # live streaming details
-    conditional_unnest_wider(var = "liveStreamingDetails") |>
-    # region restriction (rental videos)
-    conditional_unnest_wider(var = "regionRestriction") |>
-    conditional_unnest_wider(var = "regionRestriction_allowed") |>
-    # statistics
-    conditional_unnest_wider(var = "statistics") |>
-    # status
-    conditional_unnest_wider(var = "status") |>
-    # player
-    conditional_unnest_wider(var = "player") |>
-    # contentDetails
-    conditional_unnest_wider(var = "contentDetails") |>
-    conditional_unnest_wider(var = "topicDetails") |>
-    conditional_unnest_wider(var = "localized") |>
-    conditional_unnest_wider(var = "pageInfo") |>
-    # thumbnails
-    conditional_unnest_wider(var = "thumbnails") |>
-    conditional_unnest_wider(var = "thumbnails_default") |>
-    conditional_unnest_wider(var = "thumbnails_standard") |>
-    conditional_unnest_wider(var = "thumbnails_medium") |>
-    conditional_unnest_wider(var = "thumbnails_high") |>
-    conditional_unnest_wider(var = "thumbnails_maxres")
-
-  intermediate_2
+  parts <- c(
+    "snippet", "liveStreamingDetails", "statistics", "status", "player",
+    "contentDetails", "topicDetails", "pageInfo"
+  )
+  for (part in parts) {
+    flat <- conditional_unnest_wider(flat, part)
+  }
+  flat
 }
 
 #' Get Video Details
@@ -83,13 +62,18 @@ json_to_df <- function(res) {
 #' requested API parts. Since `part` is user-selectable, these columns retain
 #' YouTube's field names rather than the fixed snake-case schemas used by
 #' `list_*()` functions. Owner-only parts cannot be simplified.
+#' Fields nested more than one level down, such as `snippet_tags`,
+#' `snippet_thumbnails` and `contentDetails_regionRestriction`, are list
+#' columns, which `write.csv()` cannot save. `get_video_stats()` returns numeric
+#' counts and no list columns.
 #' When \code{simplify = FALSE}: List with items containing video details.
 #'
 #' The result includes metadata as attributes:
-#' - \code{api_calls_made}: Number of API calls made
-#' - \code{quota_used}: Estimated quota units consumed
-#' - \code{videos_requested}: Number of videos requested
-#' - \code{results_found}: Number of videos found
+#' - \code{tuber_api_calls}: Number of requests answered
+#' - \code{tuber_results_found}: Number of videos found
+#'
+#' Retries are not included in \code{tuber_api_calls};
+#' \code{\link{yt_get_quota_usage}} counts them.
 #'
 #' @export
 #'
@@ -166,12 +150,7 @@ get_video_details <- function(video_ids,
   if (length(video_ids) == 1) {
     querylist <- list(part = part, id = video_ids)
 
-    raw_res <- call_api_with_retry(
-      tuber_GET,
-      path = "videos",
-      query = querylist,
-      auth = auth
-    )
+    raw_res <- tuber_GET("videos", query = querylist, auth = auth)
 
     if (length(raw_res$items) == 0) {
       suggest_solution(
@@ -237,10 +216,8 @@ get_video_details <- function(video_ids,
       message("Batch ", i, "/", total_batches, " (", length(batches[[i]]), " videos)")
     }
 
-    # Make API call with retry logic
-    batch_result <- call_api_with_retry(
-      tuber_GET,
-      path = "videos",
+    batch_result <- tuber_GET(
+      "videos",
       query = list(part = part, id = batch_ids),
       auth = auth
     )
