@@ -84,12 +84,8 @@ list_playlist_items <- function(playlist_id = NULL,
     tuber_GET("playlistItems", query = page_query, auth = auth)
   }
 
-  response <- call_api_with_retry(fetch_page, page_token)
-  pages <- paginate_api_request(
-    response,
-    function(token, remaining) call_api_with_retry(fetch_page, token, remaining),
-    max_results = max_results
-  )
+  response <- fetch_page(page_token)
+  pages <- paginate_api_request(response, fetch_page, max_results = max_results)
   response$items <- pages$items
   response$nextPageToken <- pages$final_page_token
 

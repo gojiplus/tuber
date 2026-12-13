@@ -166,12 +166,7 @@ get_video_details <- function(video_ids,
   if (length(video_ids) == 1) {
     querylist <- list(part = part, id = video_ids)
 
-    raw_res <- call_api_with_retry(
-      tuber_GET,
-      path = "videos",
-      query = querylist,
-      auth = auth
-    )
+    raw_res <- tuber_GET("videos", query = querylist, auth = auth)
 
     if (length(raw_res$items) == 0) {
       suggest_solution(
@@ -237,10 +232,8 @@ get_video_details <- function(video_ids,
       message("Batch ", i, "/", total_batches, " (", length(batches[[i]]), " videos)")
     }
 
-    # Make API call with retry logic
-    batch_result <- call_api_with_retry(
-      tuber_GET,
-      path = "videos",
+    batch_result <- tuber_GET(
+      "videos",
       query = list(part = part, id = batch_ids),
       auth = auth
     )

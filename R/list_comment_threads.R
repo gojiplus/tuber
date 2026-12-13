@@ -95,12 +95,7 @@ list_comment_threads <- function(video_id = NULL,
       page_query$pageToken <- token
       page_query$maxResults <- min(remaining, query$maxResults)
     }
-    call_api_with_retry(
-      tuber_GET,
-      path = "commentThreads",
-      query = page_query,
-      auth = auth
-    )
+    tuber_GET("commentThreads", query = page_query, auth = auth)
   }
 
   response <- fetch_page(page_token)

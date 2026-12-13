@@ -9,6 +9,10 @@
   scope, or ask for `"ssl"` when there is none.
 * `yt_oauth(reauth = TRUE)` signs in again. Before, the only way out of a
   revoked token was to delete the cache file.
+* Every read retries a timeout, a 5xx error or a rate limit, up to three times.
+  `yt_search()`, `list_comments()` and 14 others did not, so one server error
+  partway through lost all the pages already collected. Rate limits that
+  YouTube reports as a 403 are now retried too. Writes are still sent once.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

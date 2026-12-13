@@ -103,12 +103,7 @@ list_live_broadcasts <- function(broadcast_ids = NULL,
     page_query <- query
     page_query$pageToken <- token
     page_query$maxResults <- min(remaining, query$maxResults)
-    call_api_with_retry(
-      tuber_GET,
-      path = "liveBroadcasts",
-      query = page_query,
-      auth = "token"
-    )
+    tuber_GET("liveBroadcasts", query = page_query, auth = "token")
   }
 
   result <- fetch_page(page_token)

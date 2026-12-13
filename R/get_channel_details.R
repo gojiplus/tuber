@@ -91,12 +91,7 @@ get_channel_details <- function(channel_ids = NULL,
 
   part_query <- paste(part, collapse = ",")
   request <- function(query) {
-    call_api_with_retry(
-      tuber_GET,
-      path = "channels",
-      query = query,
-      auth = auth
-    )
+    tuber_GET("channels", query = query, auth = auth)
   }
   items <- list()
   api_calls <- 0L

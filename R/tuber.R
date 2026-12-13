@@ -465,10 +465,13 @@ tuber_GET <- function(path, query, auth = "token") { # nolint: object_name_linte
     }
   }
 
+  # Every read retries here and nowhere else. Writes must not: YouTube may have
+  # acted on a POST whose response was lost. Each attempt spends quota.
   method <- if (grepl("^captions/", path)) "download" else "list"
-  track_quota_usage(path, method)
-
-  resp <- tuber_perform(tuber_request(path, query, auth))
+  resp <- call_api_with_retry(function() {
+    track_quota_usage(path, method)
+    tuber_perform(tuber_request(path, query, auth))
+  })
 
   res <- if (grepl("^captions/", path)) {
     if (resp_has_body(resp)) resp_body_raw(resp) else raw(0)
@@ -645,7 +648,7 @@ tuber_check <- function(req) {
     NA_character_
   }
 
-  if (status == 403 && reason %in% c("quotaExceeded", "dailyLimitExceeded")) {
+  if (status == 403 && reason %in% quota_reasons) {
     abort(
       "YouTube API quota exhausted. Check project usage in Google Cloud Console.",
       class = c("tuber_quota_exhausted", "tuber_http_error"),
