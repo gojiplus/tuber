@@ -6,7 +6,6 @@
 \usage{
 list_comment_threads(
   video_id = NULL,
-  channel_id = NULL,
   thread_ids = NULL,
   all_threads_for_channel_id = NULL,
   part = c("id", "snippet"),
@@ -19,8 +18,6 @@ list_comment_threads(
 }
 \arguments{
 \item{video_id}{Optional video ID.}
-
-\item{channel_id}{Optional channel ID.}
 
 \item{thread_ids}{Optional character vector of comment-thread IDs.}
 

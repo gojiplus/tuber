@@ -85,6 +85,8 @@
 #'
 #' @return When `simplify = TRUE`, a data frame with a resource ID column and
 #' snake-case metadata columns. Otherwise, a raw search-list response.
+#' YouTube can return the same item on more than one page, so a search past 50
+#' results may hold repeated rows; `dplyr::distinct()` removes them.
 #' The returned data.frame also has the following attributes:
 #' \code{total_results}: The total number of results reported by the API
 #' \code{actual_results}: The actual number of rows returned

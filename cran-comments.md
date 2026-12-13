@@ -20,8 +20,8 @@ not disclose were reported as zero. Two functions could not work at all: one
 called an address that does not exist, the other used a form of authentication
 that YouTube rejects. The release also adds channel lookup by handle.
 
-Three small breaking changes are listed in the NEWS file: two undocumented
-condition classes are gone, one argument that never worked is gone, and one
+The breaking changes are small and listed in the NEWS file: two undocumented
+condition classes are gone, two arguments that YouTube rejects are gone, and one
 function now refuses input that YouTube would reject.
 
 ## Reverse dependencies

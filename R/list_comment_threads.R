@@ -3,7 +3,6 @@
 #' Retrieves comment threads using one explicit YouTube filter.
 #'
 #' @param video_id Optional video ID.
-#' @param channel_id Optional channel ID.
 #' @param thread_ids Optional character vector of comment-thread IDs.
 #' @param all_threads_for_channel_id Optional channel ID for all threads
 #' related to that channel.
@@ -25,7 +24,6 @@
 #' list_comment_threads(video_id = "N708P-A45D0", max_results = 200)
 #' }
 list_comment_threads <- function(video_id = NULL,
-                                 channel_id = NULL,
                                  thread_ids = NULL,
                                  all_threads_for_channel_id = NULL,
                                  part = c("id", "snippet"),
@@ -36,7 +34,6 @@ list_comment_threads <- function(video_id = NULL,
                                  auth = "key") {
   scalar_filters <- list(
     video_id = video_id,
-    channel_id = channel_id,
     all_threads_for_channel_id = all_threads_for_channel_id
   )
   for (filter_name in names(scalar_filters)) {
@@ -65,14 +62,13 @@ list_comment_threads <- function(video_id = NULL,
 
   filter_count <- sum(
     !is.null(video_id),
-    !is.null(channel_id),
     !is.null(thread_ids),
     !is.null(all_threads_for_channel_id)
   )
   if (filter_count != 1) {
     abort(
       paste0(
-        "Supply exactly one of `video_id`, `channel_id`, `thread_ids`, or ",
+        "Supply exactly one of `video_id`, `thread_ids`, or ",
         "`all_threads_for_channel_id`."
       ),
       class = "tuber_invalid_comment_thread_filter"
@@ -83,7 +79,6 @@ list_comment_threads <- function(video_id = NULL,
     part = paste(part, collapse = ","),
     textFormat = text_format,
     videoId = video_id,
-    channelId = channel_id,
     allThreadsRelatedToChannelId = all_threads_for_channel_id
   )
   collected <- if (is.null(thread_ids)) {

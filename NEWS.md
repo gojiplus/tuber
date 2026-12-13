@@ -10,6 +10,9 @@
 * `list_abuse_report_reasons()` drops its `auth` argument and always uses OAuth.
   It defaulted to an API key, which YouTube rejects for this endpoint. It also
   sends several parts the way this endpoint documents.
+* `list_comment_threads()` drops `channel_id`. YouTube answers every such request
+  with "video not found". Use `all_threads_for_channel_id` for comments across a
+  channel's videos.
 
 ## New features
 
@@ -58,6 +61,8 @@
 
 ## Documentation
 
+* `yt_search()` documents that YouTube can return the same item on more than one
+  page.
 * `get_video_details()` documents which columns are lists, and the batch
   processing vignette uses column names that exist.
 * `list_popular_videos()` documents that YouTube's chart has covered only music,
