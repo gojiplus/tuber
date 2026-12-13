@@ -143,6 +143,7 @@ yt_access_token <- function() {
     inherits(saved$token, "httr2_token") &&
     inherits(saved$client, "httr2_oauth_client")
   if (usable) {
+    .restrict_to_owner(path)
     return(saved)
   }
 
@@ -180,6 +181,11 @@ yt_access_token <- function() {
     )
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  # saveRDS() keeps an existing file's mode and gives a new one the umask's, so
+  # both are set before the secret is written.
+  .restrict_to_owner(path)
+  umask <- Sys.umask("077")
+  on.exit(Sys.umask(umask), add = TRUE)
   saveRDS(
     structure(list(token = token, client = client), class = "tuber_token_cache"),
     file = path
@@ -211,6 +217,30 @@ yt_access_token <- function() {
       ),
       parent = saved,
       class = "tuber_token_save_error"
+    )
+  }
+  invisible(NULL)
+}
+
+#' Make a token file readable by its owner only
+#'
+#' The file holds a refresh token and the client secret. Windows protects it
+#' through the user profile's access list, which file modes do not change.
+#'
+#' @param path A file. Anything else, such as a directory passed by mistake, is
+#'   left alone.
+#' @return NULL, invisibly.
+#' @keywords internal
+#' @noRd
+.restrict_to_owner <- function(path) {
+  if (.Platform$OS.type != "unix" || !utils::file_test("-f", path)) {
+    return(invisible(NULL))
+  }
+  open_to_others <- as.integer(file.mode(path) & as.octmode("077")) != 0L
+  if (open_to_others && !isTRUE(Sys.chmod(path, "0600", use_umask = FALSE))) {
+    warn(
+      paste0("Other users may be able to read the OAuth token in ", path, "."),
+      class = "tuber_token_exposed"
     )
   }
   invisible(NULL)

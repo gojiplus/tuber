@@ -30,6 +30,8 @@
 * `get_all_comments()` and `download_caption()` let the original error through,
   so `tryCatch(tuber_quota_exhausted = )` works. The classes
   `tuber_comment_fetch_error` and `tuber_caption_download_error` are gone.
+* `yt_oauth()` makes the token cache readable by its owner only, on macOS and
+  Linux. Existing files are tightened the next time they are read.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

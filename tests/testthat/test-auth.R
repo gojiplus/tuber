@@ -236,3 +236,38 @@ test_that("a different app needs its secret", {
   tf <- local_cached_app()
   expect_error(yt_oauth("B", token = tf), class = "tuber_oauth_credentials_required")
 })
+
+test_that("the token cache is readable by its owner only", {
+  skip_on_os("windows")
+  umask <- Sys.umask("022")
+  withr::defer(Sys.umask(umask))
+  withr::local_options(google_token = NULL, tuber.oauth_client = NULL)
+  mode <- function(path) format(file.mode(path))
+  local_mocked_bindings(oauth_flow_auth_code = function(...) fake_httr2_token())
+
+  new <- withr::local_tempfile(fileext = ".rds")
+  yt_oauth("id", "secret", token = new)
+  expect_equal(mode(new), "600")
+  expect_equal(format(Sys.umask()), "22")
+
+  cached <- local_cached_app()
+  expect_equal(mode(cached), "644")
+  yt_oauth(token = cached)
+  expect_equal(mode(cached), "600")
+
+  unusable <- withr::local_tempfile(lines = "not a token")
+  yt_oauth("id", "secret", token = unusable)
+  expect_equal(mode(unusable), "600")
+})
+
+test_that("a directory given as the token path keeps its mode", {
+  skip_on_os("windows")
+  dir <- withr::local_tempdir()
+  before <- file.mode(dir)
+  local_mocked_bindings(oauth_flow_auth_code = function(...) fake_httr2_token())
+  # saveRDS() adds a base warning of its own.
+  suppressWarnings(
+    expect_warning(yt_oauth("id", "secret", token = dir), class = "tuber_token_save_error")
+  )
+  expect_equal(file.mode(dir), before)
+})

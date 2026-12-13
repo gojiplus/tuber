@@ -10,6 +10,8 @@
 #' The cache file holds the token together with the OAuth client, including
 #' the client secret, because an access token lasts an hour and can only be
 #' refreshed by the client that minted it. Treat the file as a credential.
+#' On macOS and Linux, tuber makes it readable by you alone, including a file
+#' saved by an earlier version.
 #' @param app_id client id. Required the first time; optional once a token is
 #' cached.
 #' @param app_secret client secret. Required the first time; optional once a
