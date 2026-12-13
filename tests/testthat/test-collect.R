@@ -66,3 +66,49 @@ test_that("an empty page ends collection even when it carries a new token", {
     expect_equal(result$nextPageToken, "token2")
   }
 })
+
+test_that("video categories are looked up 50 at a time", {
+  log <- local_youtube(answer_ids)
+  result <- list_video_categories(category_ids = as.character(1:51))
+  expect_equal(nrow(result), 51L)
+  expect_length(log$queries, 2)
+  expect_equal(attr(result, "tuber_api_calls"), 2)
+})
+
+test_that("an empty first page is followed once", {
+  local_fake_token()
+  log <- local_youtube(function(query, attempt) {
+    if (attempt == 1) {
+      json_response(list(items = list(), nextPageToken = "t1"))
+    } else {
+      json_response(list(items = list(list(id = "a"))))
+    }
+  })
+  expect_length(list_playlist_items(playlist_id = "p", simplify = FALSE)$items, 1)
+  expect_length(log$queries, 2)
+})
+
+test_that("live chat uses YouTube's path and waits as long as it asks", {
+  # Google answers 404 for liveChatMessages, which tuber used through 3.0.0.
+  local_fake_token()
+  waits <- numeric()
+  paths <- character()
+  local_mocked_bindings(pause = function(delay) waits <<- c(waits, delay))
+  httr2::local_mocked_responses(function(req) {
+    url <- httr2::url_parse(req$url)
+    paths <<- c(paths, url$path)
+    page <- length(paths)
+    json_response(list(
+      items = list(list(id = paste0("m", page))),
+      nextPageToken = paste0("t", page),
+      pollingIntervalMillis = 5000 * page
+    ))
+  })
+
+  result <- list_live_chat_messages("chat", max_results = 2, simplify = FALSE)
+
+  expect_equal(unique(paths), "/youtube/v3/liveChat/messages")
+  expect_equal(waits, 5)
+  expect_equal(result$pollingIntervalMillis, 10000)
+  expect_equal(result$nextPageToken, "t2")
+})

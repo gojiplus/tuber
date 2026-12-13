@@ -17,7 +17,8 @@ add_tuber_attributes(
 \arguments{
 \item{result}{The result object to add attributes to}
 
-\item{api_calls_made}{Number of API calls made to generate this result}
+\item{api_calls_made}{Number of requests answered to generate this result.
+Retries are not included; `yt_get_quota_usage()` counts them.}
 
 \item{quota_used}{Estimated quota units consumed by the operation. If
 `NULL`, no quota attribute is added.}

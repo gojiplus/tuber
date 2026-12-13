@@ -69,6 +69,7 @@ yt_oauth <- function(
 
   cached <- if (file.exists(token)) .read_token_file(token)
   same_app <- !is.null(cached) && (is.null(app_id) || identical(app_id, cached$client$id))
+  app_id <- app_id %||% cached$client$id
   client <- if (!is.null(app_id) && !is.null(app_secret)) {
     .oauth_client(app_id, app_secret)
   } else if (same_app && is.null(app_secret)) {

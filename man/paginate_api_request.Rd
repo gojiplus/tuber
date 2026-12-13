@@ -33,7 +33,9 @@ Helper function to handle pagination for YouTube API requests consistently.
 Collects items across multiple pages until max_results or max_pages is reached.
 }
 \details{
-An empty page ends collection, even if it carries a page token.
+An empty page after the first ends collection, even if it carries a page
+token. An empty first page is followed once, because stopping there could
+silently miss results.
 
 Every page after the first is asked for no more items than are still
 wanted. Asking for a full page and trimming it would leave

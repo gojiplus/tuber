@@ -4,24 +4,18 @@
 \alias{list_abuse_report_reasons}
 \title{List Video-Abuse Report Reasons}
 \usage{
-list_abuse_report_reasons(
-  part = c("id", "snippet"),
-  language = "en-US",
-  auth = "key"
-)
+list_abuse_report_reasons(part = c("id", "snippet"), language = "en-US")
 }
 \arguments{
 \item{part}{Character vector of resource parts.}
 
 \item{language}{Language code for localized labels.}
-
-\item{auth}{Authentication method, `"key"` or `"token"`.}
 }
 \value{
 A data frame with one row per primary report reason.
 }
 \description{
-List Video-Abuse Report Reasons
+YouTube accepts only OAuth for this endpoint. Call [yt_oauth()] first.
 }
 \examples{
 \dontrun{

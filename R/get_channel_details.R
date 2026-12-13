@@ -5,9 +5,6 @@
 #'
 #' @param channel_ids Optional character vector of channel IDs.
 #' @param usernames Optional character vector of legacy YouTube usernames.
-#' @param handles Optional character vector of YouTube handles, with or without
-#' the leading `@`. YouTube looks up one handle per request, so each costs one
-#' quota unit. A handle that matches no channel adds no row.
 #' @param mine If `TRUE`, retrieve the authenticated user's channel.
 #' @param part Character vector of channel resource parts.
 #' @param language Optional language code for localized text.
@@ -16,6 +13,9 @@
 #' @param batch_size Number of channel IDs per request, at most 50.
 #' @param auth Authentication method, `"key"` or `"token"`. `mine = TRUE`
 #' requires OAuth.
+#' @param handles Optional character vector of YouTube handles, with or without
+#' the leading `@`. YouTube looks up one handle per request, so each costs one
+#' quota unit. A handle that matches no channel adds no row.
 #'
 #' @return A data frame when `simplify = TRUE`; otherwise a channels-list
 #' response.
@@ -30,13 +30,13 @@
 #' }
 get_channel_details <- function(channel_ids = NULL,
                                 usernames = NULL,
-                                handles = NULL,
                                 mine = FALSE,
                                 part = c("snippet", "statistics"),
                                 language = NULL,
                                 simplify = TRUE,
                                 batch_size = 50,
-                                auth = if (mine) "token" else "key") {
+                                auth = if (mine) "token" else "key",
+                                handles = NULL) {
   assert_flag(mine, .var.name = "mine")
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_flag(simplify, .var.name = "simplify")

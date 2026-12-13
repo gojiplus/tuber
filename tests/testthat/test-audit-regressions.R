@@ -430,7 +430,7 @@ test_that("max_tries counts failed chunks, not the status checks between them", 
 })
 
 test_that("liveChatMessages.list is charged the five units Google lists", {
-  expect_equal(tuber:::quota_cost("liveChatMessages", "list")$cost, 5L)
+  expect_equal(tuber:::quota_cost("liveChat/messages", "list")$cost, 5L)
 })
 
 # Internal calls that dots used to hide ---------------------------------------
@@ -647,7 +647,7 @@ test_that("quota exhaustion is not relabelled as a membership problem", {
 
 test_that("a 403 rate limit is not relabelled as a membership problem", {
   local_fake_token()
-  local_mocked_bindings(retry_wait = function(delay) NULL)
+  local_mocked_bindings(pause = function(delay) NULL)
   httr2::local_mocked_responses(function(req) {
     json_response(
       list(error = list(

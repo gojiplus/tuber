@@ -76,7 +76,7 @@ test_that("the cache can be cleared one endpoint at a time", {
       key
     }, "")
 
-    expect_equal(suppressMessages(tuber_cache_clear(pattern = "videoCategories")), 1)
+    expect_equal(suppressMessages(tuber_cache_clear(pattern = "^videoCat.*s$")), 1)
 
     expect_null(tuber:::get_cached_response(keys[["videoCategories"]]))
     expect_equal(tuber:::get_cached_response(keys[["i18nRegions"]]), "i18nRegions")

@@ -8,13 +8,13 @@
 get_channel_details(
   channel_ids = NULL,
   usernames = NULL,
-  handles = NULL,
   mine = FALSE,
   part = c("snippet", "statistics"),
   language = NULL,
   simplify = TRUE,
   batch_size = 50,
-  auth = if (mine) "token" else "key"
+  auth = if (mine) "token" else "key",
+  handles = NULL
 )
 
 get_my_channel(
@@ -27,10 +27,6 @@ get_my_channel(
 \item{channel_ids}{Optional character vector of channel IDs.}
 
 \item{usernames}{Optional character vector of legacy YouTube usernames.}
-
-\item{handles}{Optional character vector of YouTube handles, with or without
-the leading `@`. YouTube looks up one handle per request, so each costs one
-quota unit. A handle that matches no channel adds no row.}
 
 \item{mine}{If `TRUE`, retrieve the authenticated user's channel.}
 
@@ -45,6 +41,10 @@ list response with all collected items.}
 
 \item{auth}{Authentication method, `"key"` or `"token"`. `mine = TRUE`
 requires OAuth.}
+
+\item{handles}{Optional character vector of YouTube handles, with or without
+the leading `@`. YouTube looks up one handle per request, so each costs one
+quota unit. A handle that matches no channel adds no row.}
 }
 \value{
 A data frame when `simplify = TRUE`; otherwise a channels-list

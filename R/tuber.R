@@ -34,7 +34,8 @@ NULL
 #' debugging and quota management.
 #'
 #' @param result The result object to add attributes to
-#' @param api_calls_made Number of API calls made to generate this result
+#' @param api_calls_made Number of requests answered to generate this result.
+#' Retries are not included; `yt_get_quota_usage()` counts them.
 #' @param quota_used Estimated quota units consumed by the operation. If
 #' `NULL`, no quota attribute is added.
 #' @param function_name Name of the calling function
@@ -79,7 +80,9 @@ add_tuber_attributes <- function(result,
 #' Helper function to handle pagination for YouTube API requests consistently.
 #' Collects items across multiple pages until max_results or max_pages is reached.
 #'
-#' An empty page ends collection, even if it carries a page token.
+#' An empty page after the first ends collection, even if it carries a page
+#' token. An empty first page is followed once, because stopping there could
+#' silently miss results.
 #'
 #' Every page after the first is asked for no more items than are still
 #' wanted. Asking for a full page and trimming it would leave
@@ -106,16 +109,22 @@ paginate_api_request <- function(initial_response,
   }
   page_token <- initial_response$nextPageToken
   page_count <- 1
+  polling_interval <- initial_response$pollingIntervalMillis
 
   while (!is.null(page_token) && is.character(page_token) &&
            length(all_items) < max_results && page_count < max_pages) {
     remaining <- max_results - length(all_items)
+    # Only live chat sends this: how long to wait before the next request.
+    if (!is.null(polling_interval)) {
+      pause(polling_interval / 1000)
+    }
     next_response <- fetch_next_page_fn(page_token, remaining)
+    polling_interval <- next_response$pollingIntervalMillis
     new_items <- extract_items_fn(next_response)
     page_token <- next_response$nextPageToken
     page_count <- page_count + 1
 
-    # An empty page ends the list even when it carries a token. YouTube has
+    # An empty page here ends the list even when it carries a token. YouTube has
     # been seen to serve empty pages forever after a playlist's last item, and
     # live chat always returns a token, for polling.
     if (is.null(new_items) || length(new_items) == 0) {
@@ -133,7 +142,8 @@ paginate_api_request <- function(initial_response,
     items = all_items,
     page_count = page_count,
     has_more = !is.null(page_token) && is.character(page_token),
-    final_page_token = page_token
+    final_page_token = page_token,
+    polling_interval = polling_interval
   )
 }
 

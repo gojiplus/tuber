@@ -132,7 +132,8 @@ tuber_cache_clear <- function(pattern = NULL, older_than = NULL) {
   cache_keys <- unique(c(memory_keys, disk_keys))
 
   if (!is.null(pattern)) {
-    cache_keys <- cache_keys[grepl(pattern, cache_keys)]
+    endpoints <- sub("^cache_(.*)_[0-9a-f]+$", "\\1", cache_keys)
+    cache_keys <- cache_keys[grepl(pattern, endpoints)]
   }
 
   cleared_count <- 0

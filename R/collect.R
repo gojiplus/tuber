@@ -40,6 +40,7 @@ collect_pages <- function(path, query, max_results, page_size, min_page_size = 1
   )
   response$items <- pages$items %||% list()
   response$nextPageToken <- pages$final_page_token
+  response$pollingIntervalMillis <- pages$polling_interval
   list(response = response, api_calls = pages$page_count, has_more = pages$has_more)
 }
 

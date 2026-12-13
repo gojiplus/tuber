@@ -1,7 +1,7 @@
 test_that("list_live_chat_messages handles data correctly", {
   with_mocked_bindings(
     tuber_GET = function(path, query, ...) {
-      if (path == "liveChatMessages") {
+      if (path == "liveChat/messages") {
         list(
           kind = "youtube#liveChatMessageListResponse",
           etag = "test-etag",

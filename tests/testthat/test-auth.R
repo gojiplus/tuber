@@ -271,3 +271,12 @@ test_that("a directory given as the token path keeps its mode", {
   )
   expect_equal(file.mode(dir), before)
 })
+
+test_that("a new secret alone updates the cached app", {
+  cached <- local_cached_app()
+  id <- readRDS(cached)$client$id
+  local_mocked_bindings(oauth_flow_auth_code = function(...) stop("should not sign in"))
+  yt_oauth(app_secret = "rotated", token = cached)
+  expect_equal(readRDS(cached)$client$secret, "rotated")
+  expect_equal(readRDS(cached)$client$id, id)
+})

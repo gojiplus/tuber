@@ -38,7 +38,7 @@ local_youtube <- function(respond, env = parent.frame()) {
   log$queries <- list()
   withr::local_envvar(YOUTUBE_KEY = "fake-key", .local_envir = env)
   testthat::local_mocked_bindings(
-    retry_wait = function(delay) NULL, .package = "tuber", .env = env
+    pause = function(delay) NULL, .package = "tuber", .env = env
   )
   httr2::local_mocked_responses(function(req) {
     query <- httr2::url_parse(req$url)$query

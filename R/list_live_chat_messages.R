@@ -3,6 +3,11 @@
 #' Retrieves live chat messages for a specific live chat.
 #' Note that live chat messages can only be retrieved for active live broadcasts.
 #'
+#' YouTube says how long to wait before asking for more messages, and this
+#' function waits that long between pages. A large `max_results` on a busy chat
+#' can therefore take a while. To keep polling, call it with `simplify = FALSE`,
+#' wait `pollingIntervalMillis`, and pass `nextPageToken` as `page_token`.
+#'
 #' @param live_chat_id Character. The id of the live chat.
 #' @param part Character. Parts to retrieve. Valid values are "snippet", "authorDetails". Default is
 #' "snippet,authorDetails".
@@ -60,7 +65,7 @@ list_live_chat_messages <- function(live_chat_id,
   }
 
   collected <- collect_pages(
-    "liveChatMessages",
+    "liveChat/messages",
     query,
     max_results,
     page_size = 2000,

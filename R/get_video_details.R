@@ -69,10 +69,9 @@ json_to_df <- function(res) {
 #' When \code{simplify = FALSE}: List with items containing video details.
 #'
 #' The result includes metadata as attributes:
-#' - \code{api_calls_made}: Number of API calls made
-#' - \code{quota_used}: Estimated quota units consumed
-#' - \code{videos_requested}: Number of videos requested
-#' - \code{results_found}: Number of videos found
+#' - \code{tuber_api_calls}: Number of requests answered. Retries are not
+#'   counted here; \code{\link{yt_get_quota_usage}} counts them.
+#' - \code{tuber_results_found}: Number of videos found
 #'
 #' @export
 #'

@@ -43,46 +43,22 @@ list_video_categories <- function(region_code = NULL,
     )
   }
 
-  response <- tuber_GET(
-    "videoCategories",
-    query = list(
-      part = "snippet",
-      regionCode = region_code,
-      id = if (is.null(category_ids)) NULL else paste(category_ids, collapse = ","),
-      hl = language
-    ),
-    auth = auth
-  )
-  items <- response$items %||% list()
-
-  result <- if (length(items) == 0) {
-    data.frame(
-      category_id = character(),
-      title = character(),
-      assignable = logical(),
-      channel_id = character(),
-      region_code = character(),
-      etag = character(),
-      stringsAsFactors = FALSE
-    )
+  query <- list(part = "snippet", regionCode = region_code, hl = language)
+  collected <- if (is.null(category_ids)) {
+    list(response = tuber_GET("videoCategories", query = query, auth = auth), api_calls = 1L)
   } else {
-    items_to_frame(items, function(item) {
-      data.frame(
-        category_id = item$id %||% NA_character_,
-        title = item$snippet$title %||% NA_character_,
-        assignable = item$snippet$assignable %||% NA,
-        channel_id = item$snippet$channelId %||% NA_character_,
-        region_code = region_code %||% NA_character_,
-        etag = item$etag %||% NA_character_,
-        stringsAsFactors = FALSE
-      )
-    })
+    collect_by_ids("videoCategories", query, category_ids, auth = auth)
   }
 
-  add_tuber_attributes(
-    result,
-    function_name = "list_video_categories",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
+  list_result(collected, simplify = TRUE, "list_video_categories", function(item) {
+    data.frame(
+      category_id = item$id %||% NA_character_,
+      title = item$snippet$title %||% NA_character_,
+      assignable = item$snippet$assignable %||% NA,
+      channel_id = item$snippet$channelId %||% NA_character_,
+      region_code = region_code %||% NA_character_,
+      etag = item$etag %||% NA_character_,
+      stringsAsFactors = FALSE
+    )
+  })
 }

@@ -106,7 +106,7 @@ with_retry <- function(expr,
     }
 
     # Wait before retry
-    retry_wait(delay)
+    pause(delay)
     attempt <- attempt + 1
   }
 }
@@ -117,7 +117,7 @@ quota_reasons <- c("quotaExceeded", "dailyLimitExceeded")
 rate_limit_reasons <- c("rateLimitExceeded", "userRateLimitExceeded")
 
 # A separate function so that tests can skip the wait.
-retry_wait <- function(delay) Sys.sleep(delay)
+pause <- function(delay) Sys.sleep(delay)
 
 #' Was this request refused for lack of permission?
 #'

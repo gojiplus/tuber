@@ -120,7 +120,7 @@ quota_cost <- function(endpoint, method) {
     "captions.download" = 200L,
     "captions.insert" = 400L,
     "captions.update" = 450L,
-    "liveChatMessages.list" = 5L,
+    "liveChat.list" = 5L,
     "members.list" = 2L,
     "thumbnails.set" = 50L
   )

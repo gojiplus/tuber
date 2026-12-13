@@ -7,6 +7,8 @@
   `tuber_comment_fetch_error` and `tuber_caption_download_error` are gone.
 * `set_comment_moderation_status()` refuses more than 50 comment IDs, the most
   YouTube accepts. Splitting them could leave only some comments updated.
+* `list_abuse_report_reasons()` drops its `auth` argument and always uses OAuth.
+  It defaulted to an API key, which YouTube rejects for this endpoint.
 
 ## New features
 
@@ -17,6 +19,10 @@
 
 ## Bug fixes
 
+* `list_live_chat_messages()` works. It called an address that does not exist,
+  so every request failed with a 404. It also waits between pages for as long as
+  YouTube asks, and its raw response carries the last page's
+  `pollingIntervalMillis`.
 * `yt_oauth()` reuses the cached token only when it belongs to the app and
   carries the scope you ask for. It used to ignore a new `app_id`, `app_secret`
   or `scope` and pair the old token with the new app. It now signs in again and
@@ -28,7 +34,7 @@
   YouTube reports as a 403 are now retried too. Writes are still sent once.
 * Functions that take a vector of IDs look them up 50 at a time, the most
   YouTube accepts, and return every one found. `list_playlists()`,
-  `list_playlist_items()`, `list_subscriptions()`, `list_comment_threads()` and
+  `list_video_categories()`, `list_playlist_items()`, `list_subscriptions()`, `list_comment_threads()` and
   `list_live_broadcasts()` sent them all in one request and cut the result to
   `max_results`.
 * `list_subscriptions(subscription_ids = )` uses OAuth, which YouTube requires
