@@ -104,13 +104,14 @@ partner.
 
 ### Channel lookup fails
 
-**Cause**: Channel usernames may have changed to custom URLs.
+**Cause**: The name in a channel's URL is usually a handle
+(`youtube.com/@GoogleDevelopers`), not a legacy username.
 
-**Solution**: Use channel IDs instead of usernames when possible:
+**Solution**: Look the channel up by handle, then keep its channel ID. Owners
+can change a handle; the ID stays the same.
 ```r
-# Instead of username
-get_channel_details(channel_ids = "UC_x5XG1OV2P6uZZ5FSM9Ttw")
-get_channel_details(usernames = "oldusername")
+channel <- get_channel_details(handles = "@GoogleDevelopers")
+channel$channel_id
 ```
 
 ## Performance Tips

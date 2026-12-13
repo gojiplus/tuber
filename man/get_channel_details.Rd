@@ -8,6 +8,7 @@
 get_channel_details(
   channel_ids = NULL,
   usernames = NULL,
+  handles = NULL,
   mine = FALSE,
   part = c("snippet", "statistics"),
   language = NULL,
@@ -26,6 +27,10 @@ get_my_channel(
 \item{channel_ids}{Optional character vector of channel IDs.}
 
 \item{usernames}{Optional character vector of legacy YouTube usernames.}
+
+\item{handles}{Optional character vector of YouTube handles, with or without
+the leading `@`. YouTube looks up one handle per request, so each costs one
+quota unit. A handle that matches no channel adds no row.}
 
 \item{mine}{If `TRUE`, retrieve the authenticated user's channel.}
 
@@ -46,13 +51,14 @@ A data frame when `simplify = TRUE`; otherwise a channels-list
 response.
 }
 \description{
-Retrieves channels by ID, legacy username, or the authenticated user's
-channel. Supply exactly one filter.
+Retrieves channels by ID, handle, legacy username, or the authenticated
+user's channel. Supply exactly one filter.
 }
 \examples{
 \dontrun{
 get_channel_details(channel_ids = "UCT5Cx1l4IS3wHkJXNyuj4TA")
 get_channel_details(usernames = c("GoogleDevelopers", "PBS"))
+get_channel_details(handles = "@GoogleDevelopers")
 get_my_channel()
 }
 }

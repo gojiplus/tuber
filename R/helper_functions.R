@@ -433,7 +433,7 @@ analyze_trends <- function(search_terms,
     # Calculate trend metrics
     trend_summary <- combined_data |>
       group_by(search_term) |>
-      summarise(
+      summarize(
         total_videos = n(),
         avg_views = if (all(is.na(view_count))) NA_real_ else mean(view_count, na.rm = TRUE),
         total_views = sum(view_count, na.rm = TRUE),

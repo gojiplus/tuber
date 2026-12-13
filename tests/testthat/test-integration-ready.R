@@ -13,6 +13,15 @@ test_that("get_channel_details works", {
   expect_true(!is.null(result))
 })
 
+test_that("get_channel_details resolves handles", {
+  skip_on_cran()
+  skip_if_no_api_key()
+
+  result <- get_channel_details(handles = "@GoogleDevelopers", part = "id")
+
+  expect_equal(result$channel_id, "UC_x5XG1OV2P6uZZ5FSM9Ttw")
+})
+
 test_that("get_channel_details resolves legacy usernames", {
   skip_on_cran()
   skip_if_no_api_key()

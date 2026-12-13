@@ -1,10 +1,13 @@
 #' Get Channel Details
 #'
-#' Retrieves channels by ID, legacy username, or the authenticated user's
-#' channel. Supply exactly one filter.
+#' Retrieves channels by ID, handle, legacy username, or the authenticated
+#' user's channel. Supply exactly one filter.
 #'
 #' @param channel_ids Optional character vector of channel IDs.
 #' @param usernames Optional character vector of legacy YouTube usernames.
+#' @param handles Optional character vector of YouTube handles, with or without
+#' the leading `@`. YouTube looks up one handle per request, so each costs one
+#' quota unit. A handle that matches no channel adds no row.
 #' @param mine If `TRUE`, retrieve the authenticated user's channel.
 #' @param part Character vector of channel resource parts.
 #' @param language Optional language code for localized text.
@@ -22,10 +25,12 @@
 #' \dontrun{
 #' get_channel_details(channel_ids = "UCT5Cx1l4IS3wHkJXNyuj4TA")
 #' get_channel_details(usernames = c("GoogleDevelopers", "PBS"))
+#' get_channel_details(handles = "@GoogleDevelopers")
 #' get_my_channel()
 #' }
 get_channel_details <- function(channel_ids = NULL,
                                 usernames = NULL,
+                                handles = NULL,
                                 mine = FALSE,
                                 part = c("snippet", "statistics"),
                                 language = NULL,
@@ -55,6 +60,15 @@ get_channel_details <- function(channel_ids = NULL,
       .var.name = "usernames"
     )
   }
+  if (!is.null(handles)) {
+    assert_character(
+      handles,
+      min.len = 1,
+      any.missing = FALSE,
+      pattern = "^@?[^@[:space:]]+$",
+      .var.name = "handles"
+    )
+  }
   if (!is.null(language)) {
     assert_string(language, min.chars = 1, .var.name = "language")
   }
@@ -62,11 +76,12 @@ get_channel_details <- function(channel_ids = NULL,
   filter_count <- sum(
     !is.null(channel_ids),
     !is.null(usernames),
+    !is.null(handles),
     mine
   )
   if (filter_count != 1) {
     abort(
-      "Supply exactly one of `channel_ids`, `usernames`, or `mine = TRUE`.",
+      "Supply exactly one of `channel_ids`, `usernames`, `handles`, or `mine = TRUE`.",
       class = "tuber_invalid_channel_filter"
     )
   }
@@ -104,6 +119,17 @@ get_channel_details <- function(channel_ids = NULL,
       response <- request(list(
         part = part_query,
         forUsername = username,
+        hl = language
+      ))
+      items <- c(items, response$items %||% list())
+      api_calls <- api_calls + 1L
+    }
+  } else if (!is.null(handles)) {
+    handles <- unique(sub("^@", "", handles))
+    for (handle in handles) {
+      response <- request(list(
+        part = part_query,
+        forHandle = handle,
         hl = language
       ))
       items <- c(items, response$items %||% list())

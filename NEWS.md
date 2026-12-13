@@ -1,3 +1,11 @@
+# tuber (development version)
+
+* `get_channel_details()` looks channels up by handle, with or without the
+  `@`: `get_channel_details(handles = "@GoogleDevelopers")`.
+* The "Using tuber" vignette runs its examples against canned API responses, so
+  its output matches what tuber returns. It had shown dislike counts, which
+  YouTube made private in December 2021, and a username lookup that failed.
+
 # tuber 3.0.0
 
 ## Breaking changes
