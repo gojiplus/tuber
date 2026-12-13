@@ -13,22 +13,14 @@ There were no ERRORs, WARNINGs, or NOTEs.
 
 ## Release summary
 
-This is a major release, eleven weeks after 2.0.0. It follows an audit of the
-package against the YouTube Data API documentation and fixes defects that
-returned wrong or incomplete results without an error: paginated functions
-could skip items, misspelled arguments were silently ignored, and one error
-was misreported as "comments disabled". It also completes the move from httr
-to httr2 and makes interrupted uploads resume.
+This is a minor release that fixes defects found in an audit of 3.0.0. Reads
+that failed partway lost the results already collected, lookups of more than 50
+IDs were sent in one request that YouTube rejects, and counts that YouTube does
+not disclose were reported as zero. It also adds channel lookup by handle.
 
-The release removes a small number of exports and arguments that did not work
-as documented or that wrapped parameters Google has retired. The NEWS file
-lists every breaking change.
+Two condition classes that were never documented are removed, and one function
+now refuses input that YouTube would reject. The NEWS file lists every change.
 
 ## Reverse dependencies
 
-One package on CRAN lists tuber: bdpar 3.1.0, which has it in Suggests.
-
-bdpar uses two tuber functions. `tuber::yt_oauth(app_id, app_secret)` is
-unchanged. `tuber::get_comments()` was renamed `list_comments()` in tuber
-2.0.0, as noted in that submission; this release does not change it further.
-I inspected bdpar's source for these calls and did not run its checks.
+One package on CRAN lists tuber: bdpar, which has it in Suggests.

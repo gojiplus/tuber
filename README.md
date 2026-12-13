@@ -60,6 +60,12 @@ Search for videos:
 videos <- yt_search("Barack Obama", max_results = 25)
 ```
 
+Look a channel up by its handle:
+
+```r
+channel <- get_channel_details(handles = "@GoogleDevelopers")
+```
+
 Retrieve fixed, snake-case video statistics:
 
 ```r
@@ -97,7 +103,8 @@ caption <- download_caption(tracks$caption_id[[1]], as_raw = FALSE)
 - `get_*()` functions return a derived, enriched, or singular result.
 - Plural ID arguments accept vectors. Singular ID arguments accept one value.
 - `max_results` is the total result limit, even when the function makes several
-  paginated requests.
+  paginated requests. Looking resources up by ID ignores it and returns every
+  one found.
 - Fixed simplified schemas use snake-case column names. The columns returned by
   `get_video_details()` depend on `part` and retain YouTube's field names.
 - Public reads default to `auth = "key"`. Functions that can use either form of
