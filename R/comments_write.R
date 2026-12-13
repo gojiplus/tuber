@@ -88,7 +88,9 @@ reply_to_comment <- function(parent_id, text) {
 #' Sets the moderation status of one or more comments.
 #' Requires OAuth 2.0 authentication and owner privileges.
 #'
-#' @param comment_ids Character vector. The IDs of the comments to update.
+#' @param comment_ids Character vector. The IDs of the comments to
+#'   update, at most 50. Longer vectors are refused rather than split, because a
+#'   failure partway through would leave only some comments updated.
 #' @param moderation_status Character. Valid values are 'heldForReview', 'published', 'rejected'.
 #' @param ban_author Logical. Whether to ban the author from commenting on the channel. Optional.
 #'
@@ -109,6 +111,7 @@ set_comment_moderation_status <- function(comment_ids,
   assert_character(
     comment_ids,
     min.len = 1,
+    max.len = 50,
     any.missing = FALSE,
     min.chars = 1,
     .var.name = "comment_ids"

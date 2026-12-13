@@ -48,35 +48,15 @@ list_popular_videos <- function(region_code = NULL,
   query <- list(
     chart = "mostPopular",
     part = paste(part, collapse = ","),
-    maxResults = min(max_results, 50),
-    pageToken = page_token,
     hl = language,
     regionCode = region_code,
     videoCategoryId = category_id
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    page_query$pageToken <- token
-    page_query$maxResults <- min(remaining, query$maxResults)
-    tuber_GET("videos", query = page_query, auth = auth)
-  }
+  collected <- collect_pages(
+    "videos", query, max_results, 50, page_token = page_token, auth = auth
+  )
 
-  response <- fetch_page(page_token)
-  pages <- paginate_api_request(response, fetch_page, max_results = max_results)
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_popular_videos",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
-  }
-
-  result <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_popular_videos", function(item) {
     data.frame(
       video_id = item$id %||% NA_character_,
       title = item$snippet$title %||% NA_character_,
@@ -93,11 +73,4 @@ list_popular_videos <- function(region_code = NULL,
       stringsAsFactors = FALSE
     )
   })
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_popular_videos",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

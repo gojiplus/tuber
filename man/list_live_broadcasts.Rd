@@ -29,7 +29,8 @@ list_live_broadcasts(
 \item{broadcast_type}{Optional broadcast type: `"all"`, `"event"`, or
 `"persistent"`.}
 
-\item{max_results}{Maximum number of broadcasts to return.}
+\item{max_results}{Maximum number of broadcasts to return. Ignored, with
+`page_token`, when `broadcast_ids` is supplied: every broadcast found is returned.}
 
 \item{page_token}{Page token at which to start.}
 

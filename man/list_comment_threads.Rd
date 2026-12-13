@@ -31,7 +31,8 @@ related to that channel.}
 
 \item{text_format}{Comment text format, `"html"` or `"plainText"`.}
 
-\item{max_results}{Maximum total number of threads to return.}
+\item{max_results}{Maximum total number of threads to return. Ignored, with
+`page_token`, when `thread_ids` is supplied: every thread found is returned.}
 
 \item{page_token}{Optional page token at which to start.}
 

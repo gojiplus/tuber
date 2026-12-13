@@ -13,6 +13,13 @@
   `yt_search()`, `list_comments()` and 14 others did not, so one server error
   partway through lost all the pages already collected. Rate limits that
   YouTube reports as a 403 are now retried too. Writes are still sent once.
+* Functions that take a vector of IDs look them up 50 at a time, the most
+  YouTube accepts, and return every one found. `list_playlists()`,
+  `list_playlist_items()`, `list_subscriptions()`, `list_comment_threads()` and
+  `list_live_broadcasts()` sent them all in one request and cut the result to
+  `max_results`. `set_comment_moderation_status()` refuses more than 50.
+* `list_subscriptions(subscription_ids = )` uses OAuth, which YouTube requires
+  for that lookup. It defaulted to an API key.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

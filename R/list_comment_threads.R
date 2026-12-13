@@ -9,7 +9,8 @@
 #' related to that channel.
 #' @param part Character vector of comment-thread resource parts.
 #' @param text_format Comment text format, `"html"` or `"plainText"`.
-#' @param max_results Maximum total number of threads to return.
+#' @param max_results Maximum total number of threads to return. Ignored, with
+#' `page_token`, when `thread_ids` is supplied: every thread found is returned.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return one row per top-level comment; otherwise
 #' return the raw API response with all collected items.
@@ -78,50 +79,20 @@ list_comment_threads <- function(video_id = NULL,
     )
   }
 
-  by_ids <- !is.null(thread_ids)
   query <- list(
     part = paste(part, collapse = ","),
     textFormat = text_format,
     videoId = video_id,
     channelId = channel_id,
-    id = if (by_ids) paste(thread_ids, collapse = ",") else NULL,
-    allThreadsRelatedToChannelId = all_threads_for_channel_id,
-    maxResults = if (by_ids) NULL else min(max_results, 100),
-    pageToken = if (by_ids) NULL else page_token
+    allThreadsRelatedToChannelId = all_threads_for_channel_id
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    if (!by_ids) {
-      page_query$pageToken <- token
-      page_query$maxResults <- min(remaining, query$maxResults)
-    }
-    tuber_GET("commentThreads", query = page_query, auth = auth)
-  }
-
-  response <- fetch_page(page_token)
-  pages <- if (by_ids) {
-    list(
-      items = head(response$items %||% list(), max_results),
-      page_count = 1L,
-      final_page_token = NULL
-    )
+  collected <- if (is.null(thread_ids)) {
+    collect_pages("commentThreads", query, max_results, 100, page_token = page_token, auth = auth)
   } else {
-    paginate_api_request(response, fetch_page, max_results = max_results)
-  }
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_comment_threads",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
+    collect_by_ids("commentThreads", query, thread_ids, auth = auth)
   }
 
-  result <- items_to_frame(pages$items, function(item) {
+  result <- list_result(collected, simplify, "list_comment_threads", function(item) {
     top_level <- item$snippet$topLevelComment %||% list()
     row <- build_comment_row(
       top_level$snippet %||% list(),
@@ -133,14 +104,5 @@ list_comment_threads <- function(video_id = NULL,
     row$can_reply <- item$snippet$canReply %||% NA
     row
   })
-  if (nrow(result) > 0) {
-    result <- result[order(result$published_at), , drop = FALSE]
-  }
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_comment_threads",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
+  if (simplify) result[order(result$published_at), , drop = FALSE] else result
 }

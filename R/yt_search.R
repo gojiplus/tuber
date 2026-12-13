@@ -192,7 +192,6 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
   querylist <- list(
     part = "snippet",
     q = term,
-    maxResults = min(max_results, 50),
     channelId = channel_id,
     type = type,
     order = order,
@@ -209,8 +208,7 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
     videoSyndicated = video_syndicated,
     videoLicense = video_license,
     regionCode = region_code,
-    relevanceLanguage = relevance_language,
-    pageToken = page_token
+    relevanceLanguage = relevance_language
   )
 
   # Remove NULL values
@@ -260,41 +258,26 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
     }))
   }
 
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- querylist
-    page_query$pageToken <- token
-    page_query$maxResults <- min(remaining, querylist$maxResults)
-    tuber_GET("search", page_query, auth = auth)
-  }
-  response <- fetch_page(page_token)
+  collected <- collect_pages(
+    "search",
+    querylist,
+    max_results,
+    page_size = 50,
+    page_token = page_token,
+    max_pages = if (get_all) max_pages else 1,
+    auth = auth
+  )
+  response <- collected$response
 
-  pages <- if (get_all) {
-    paginate_api_request(
-      response,
-      fetch_page,
-      max_results = max_results,
-      max_pages = max_pages
-    )
-  } else {
-    list(
-      items = head(response$items %||% list(), max_results),
-      page_count = 1L,
-      has_more = !is.null(response$nextPageToken),
-      final_page_token = response$nextPageToken
-    )
-  }
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (get_all && pages$has_more && pages$page_count >= max_pages &&
-        length(pages$items) < max_results) {
+  if (get_all && collected$has_more && collected$api_calls >= max_pages &&
+        length(response$items) < max_results) {
     warning(sprintf(
       paste0(
         "Only retrieved %d pages of results (got %d/%d items). ",
         "Set max_pages higher to get more results."
       ),
       max_pages,
-      length(pages$items),
+      length(response$items),
       max_results
     ))
   }
@@ -302,18 +285,18 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
   if (!simplify) {
     return(add_tuber_attributes(
       response,
-      api_calls_made = pages$page_count,
+      api_calls_made = collected$api_calls,
       function_name = "yt_search",
-      results_found = length(pages$items),
-      pages_retrieved = pages$page_count,
+      results_found = length(response$items),
+      pages_retrieved = collected$api_calls,
       response_format = "list"
     ))
   }
 
-  result <- process_results(pages$items, type)
+  result <- process_results(response$items, type)
   result <- add_tuber_attributes(
     result,
-    api_calls_made = pages$page_count,
+    api_calls_made = collected$api_calls,
     function_name = "yt_search",
     parameters = list(
       term = term,
@@ -324,8 +307,8 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
       max_pages = max_pages
     ),
     results_found = nrow(result),
-    pages_retrieved = pages$page_count,
-    search_exhausted = !pages$has_more,
+    pages_retrieved = collected$api_calls,
+    search_exhausted = !collected$has_more,
     response_format = "data.frame"
   )
   attr(result, "total_results") <- response$pageInfo$totalResults %||% nrow(result)

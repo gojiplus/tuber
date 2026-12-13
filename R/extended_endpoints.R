@@ -18,7 +18,8 @@ NULL
 #' `"completed"`.
 #' @param broadcast_type Optional broadcast type: `"all"`, `"event"`, or
 #' `"persistent"`.
-#' @param max_results Maximum number of broadcasts to return.
+#' @param max_results Maximum number of broadcasts to return. Ignored, with
+#' `page_token`, when `broadcast_ids` is supplied: every broadcast found is returned.
 #' @param page_token Page token at which to start.
 #' @param simplify Whether to return a simplified data frame
 #'
@@ -77,56 +78,23 @@ list_live_broadcasts <- function(broadcast_ids = NULL,
     part <- paste0(part, collapse = ",")
   }
 
-  # Build query
+  # liveBroadcasts.list filters on broadcastStatus; eventType belongs to
+  # search.list and is ignored here.
   query <- list(
     part = part,
-    maxResults = min(max_results, 50),
-    pageToken = page_token,
-    broadcastType = broadcast_type
+    broadcastType = broadcast_type,
+    broadcastStatus = status,
+    mine = if (isTRUE(mine)) "true" else NULL
   )
-
-  if (!is.null(broadcast_ids)) {
-    query$id <- paste(broadcast_ids, collapse = ",")
+  collected <- if (is.null(broadcast_ids)) {
+    collect_pages(
+      "liveBroadcasts", query, max_results, 50, page_token = page_token, auth = "token"
+    )
+  } else {
+    collect_by_ids("liveBroadcasts", query, broadcast_ids, auth = "token")
   }
 
-  if (!is.null(status)) {
-    # liveBroadcasts.list filters on broadcastStatus; eventType belongs to
-    # search.list and is ignored here.
-    query$broadcastStatus <- status
-  }
-
-  if (isTRUE(mine)) {
-    query$mine <- "true"
-  }
-
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    page_query$pageToken <- token
-    page_query$maxResults <- min(remaining, query$maxResults)
-    tuber_GET("liveBroadcasts", query = page_query, auth = "token")
-  }
-
-  result <- fetch_page(page_token)
-
-  pages <- paginate_api_request(
-    initial_response = result,
-    fetch_next_page_fn = fetch_page,
-    max_results = max_results
-  )
-  result$items <- pages$items
-  result$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      result,
-      api_calls_made = pages$page_count,
-      function_name = "list_live_broadcasts",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
-  }
-
-  simplified <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_live_broadcasts", function(item) {
     data.frame(
       broadcast_id = item$id %||% NA_character_,
       title = item$snippet$title %||% NA_character_,
@@ -143,13 +111,6 @@ list_live_broadcasts <- function(broadcast_ids = NULL,
       stringsAsFactors = FALSE
     )
   })
-  add_tuber_attributes(
-    simplified,
-    api_calls_made = pages$page_count,
-    function_name = "list_live_broadcasts",
-    results_found = nrow(simplified),
-    response_format = "data.frame"
-  )
 }
 
 #' Get video thumbnails information

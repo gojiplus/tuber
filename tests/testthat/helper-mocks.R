@@ -58,3 +58,12 @@ membership_refused <- function(req) {
     status = 403L
   )
 }
+
+# Refuses more than 50 IDs, as YouTube documents, and answers the rest.
+answer_ids <- function(query, attempt) {
+  ids <- strsplit(query$id, ",")[[1]]
+  if (length(ids) > 50) {
+    return(error_response(400L, "invalidParameter"))
+  }
+  json_response(list(items = lapply(ids, function(id) list(id = id))))
+}

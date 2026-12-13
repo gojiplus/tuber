@@ -6,7 +6,8 @@
 #' @param playlist_ids Optional character vector of playlist IDs.
 #' @param mine If `TRUE`, retrieve playlists owned by the authenticated user.
 #' @param part Character vector of playlist resource parts.
-#' @param max_results Maximum total number of playlists to return.
+#' @param max_results Maximum total number of playlists to return. Ignored, with
+#' `page_token`, when `playlist_ids` is supplied: every playlist found is returned.
 #' @param language Optional language code for localized text.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw API
@@ -68,49 +69,19 @@ list_playlists <- function(channel_id = NULL,
     abort("`mine = TRUE` requires OAuth authentication.", class = "tuber_auth_required")
   }
 
-  by_ids <- !is.null(playlist_ids)
   query <- list(
     part = paste(part, collapse = ","),
     channelId = channel_id,
-    id = if (by_ids) paste(playlist_ids, collapse = ",") else NULL,
     mine = if (mine) "true" else NULL,
-    hl = language,
-    maxResults = if (by_ids) NULL else min(max_results, 50),
-    pageToken = if (by_ids) NULL else page_token
+    hl = language
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    if (!by_ids) {
-      page_query$pageToken <- token
-      page_query$maxResults <- min(remaining, query$maxResults)
-    }
-    tuber_GET("playlists", page_query, auth = auth)
-  }
-
-  response <- fetch_page(page_token)
-  pages <- if (by_ids) {
-    list(
-      items = head(response$items %||% list(), max_results),
-      page_count = 1L,
-      final_page_token = NULL
-    )
+  collected <- if (is.null(playlist_ids)) {
+    collect_pages("playlists", query, max_results, 50, page_token = page_token, auth = auth)
   } else {
-    paginate_api_request(response, fetch_page, max_results = max_results)
-  }
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_playlists",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
+    collect_by_ids("playlists", query, playlist_ids, auth = auth)
   }
 
-  result <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_playlists", function(item) {
     data.frame(
       playlist_id = item$id %||% NA_character_,
       title = item$snippet$title %||% NA_character_,
@@ -124,11 +95,4 @@ list_playlists <- function(channel_id = NULL,
       stringsAsFactors = FALSE
     )
   })
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_playlists",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

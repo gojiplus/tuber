@@ -97,17 +97,15 @@ get_channel_details <- function(channel_ids = NULL,
   api_calls <- 0L
 
   if (!is.null(channel_ids)) {
-    channel_ids <- unique(channel_ids)
-    batches <- split(channel_ids, ceiling(seq_along(channel_ids) / batch_size))
-    for (batch in batches) {
-      response <- request(list(
-        part = part_query,
-        id = paste(batch, collapse = ","),
-        hl = language
-      ))
-      items <- c(items, response$items %||% list())
-      api_calls <- api_calls + 1L
-    }
+    collected <- collect_by_ids(
+      "channels",
+      list(part = part_query, hl = language),
+      channel_ids,
+      auth = auth,
+      batch_size = batch_size
+    )
+    items <- collected$response$items
+    api_calls <- collected$api_calls
   } else if (!is.null(usernames)) {
     usernames <- unique(usernames)
     for (username in usernames) {

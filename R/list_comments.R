@@ -62,55 +62,19 @@ list_comments <- function(comment_ids = NULL,
   query <- list(
     part = paste(part, collapse = ","),
     textFormat = text_format,
-    id = if (is.null(comment_ids)) NULL else paste(comment_ids, collapse = ","),
-    parentId = parent_id,
-    maxResults = if (is.null(parent_id)) NULL else min(max_results, 100),
-    pageToken = if (is.null(parent_id)) NULL else page_token
+    parentId = parent_id
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    if (!is.null(parent_id)) {
-      page_query$pageToken <- token
-      page_query$maxResults <- min(remaining, query$maxResults)
-    }
-    tuber_GET("comments", page_query, auth = auth)
-  }
-
-  response <- fetch_page(page_token)
-  pages <- if (is.null(parent_id)) {
-    list(
-      items = response$items %||% list(),
-      page_count = 1L,
-      final_page_token = NULL
-    )
+  collected <- if (is.null(comment_ids)) {
+    collect_pages("comments", query, max_results, 100, page_token = page_token, auth = auth)
   } else {
-    paginate_api_request(response, fetch_page, max_results = max_results)
-  }
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_comments",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
+    collect_by_ids("comments", query, comment_ids, auth = auth)
   }
 
-  result <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_comments", function(item) {
     build_comment_row(
       item$snippet %||% list(),
       item$id %||% NA_character_,
       parent_id = item$snippet$parentId %||% parent_id %||% NA_character_
     )
   })
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_comments",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

@@ -49,34 +49,15 @@ list_channel_activities <- function(channel_id,
   query <- list(
     part = paste(part, collapse = ","),
     channelId = channel_id,
-    maxResults = min(max_results, 50),
-    pageToken = page_token,
     publishedAfter = published_after,
     publishedBefore = published_before,
     regionCode = region_code
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    page_query$pageToken <- token
-    page_query$maxResults <- min(remaining, query$maxResults)
-    tuber_GET("activities", page_query, auth = auth)
-  }
-  response <- fetch_page(page_token)
-  pages <- paginate_api_request(response, fetch_page, max_results = max_results)
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
+  collected <- collect_pages(
+    "activities", query, max_results, 50, page_token = page_token, auth = auth
+  )
 
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_channel_activities",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
-  }
-
-  result <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_channel_activities", function(item) {
     details <- item$contentDetails %||% list()
     data.frame(
       activity_id = item$id %||% NA_character_,
@@ -94,11 +75,4 @@ list_channel_activities <- function(channel_id,
       stringsAsFactors = FALSE
     )
   })
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_channel_activities",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

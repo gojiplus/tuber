@@ -8,7 +8,8 @@
 #' Supply exactly one of `playlist_id` or `playlist_item_ids`.
 #' @param video_id Optional video ID used to filter items in `playlist_id`.
 #' @param part Character vector of playlist-item resource parts.
-#' @param max_results Maximum total number of items to return.
+#' @param max_results Maximum total number of items to return. Ignored, with
+#' `page_token`, when `playlist_item_ids` is supplied: every item found is returned.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw API
 #' response with all collected items.
@@ -72,79 +73,31 @@ list_playlist_items <- function(playlist_id = NULL,
   query <- list(
     part = paste(part, collapse = ","),
     playlistId = playlist_id,
-    id = if (is.null(playlist_item_ids)) NULL else paste(playlist_item_ids, collapse = ","),
-    videoId = video_id,
-    maxResults = min(max_results, 50),
-    pageToken = page_token
+    videoId = video_id
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    page_query$pageToken <- token
-    page_query$maxResults <- min(remaining, query$maxResults)
-    tuber_GET("playlistItems", query = page_query, auth = auth)
+  collected <- if (is.null(playlist_item_ids)) {
+    collect_pages("playlistItems", query, max_results, 50, page_token = page_token, auth = auth)
+  } else {
+    collect_by_ids("playlistItems", query, playlist_item_ids, auth = auth)
   }
 
-  response <- fetch_page(page_token)
-  pages <- paginate_api_request(response, fetch_page, max_results = max_results)
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_playlist_items",
-      results_found = length(pages$items),
-      response_format = "list",
-      pagination_used = pages$page_count > 1
-    ))
-  }
-
-  result <- if (length(pages$items) == 0) {
+  list_result(collected, simplify, "list_playlist_items", function(item) {
     data.frame(
-      playlist_item_id = character(),
-      playlist_id = character(),
-      video_id = character(),
-      title = character(),
-      description = character(),
-      published_at = character(),
-      channel_id = character(),
-      channel_title = character(),
-      position = integer(),
-      video_owner_channel_id = character(),
-      video_owner_channel_title = character(),
-      video_published_at = character(),
-      privacy_status = character(),
+      playlist_item_id = item$id %||% NA_character_,
+      playlist_id = item$snippet$playlistId %||% playlist_id %||% NA_character_,
+      video_id = item$contentDetails$videoId %||%
+        item$snippet$resourceId$videoId %||% NA_character_,
+      title = item$snippet$title %||% NA_character_,
+      description = item$snippet$description %||% NA_character_,
+      published_at = item$snippet$publishedAt %||% NA_character_,
+      channel_id = item$snippet$channelId %||% NA_character_,
+      channel_title = item$snippet$channelTitle %||% NA_character_,
+      position = item$snippet$position %||% NA_integer_,
+      video_owner_channel_id = item$snippet$videoOwnerChannelId %||% NA_character_,
+      video_owner_channel_title = item$snippet$videoOwnerChannelTitle %||% NA_character_,
+      video_published_at = item$contentDetails$videoPublishedAt %||% NA_character_,
+      privacy_status = item$status$privacyStatus %||% NA_character_,
       stringsAsFactors = FALSE
     )
-  } else {
-    bind_rows(lapply(pages$items, function(item) {
-      data.frame(
-        playlist_item_id = item$id %||% NA_character_,
-        playlist_id = item$snippet$playlistId %||% playlist_id %||% NA_character_,
-        video_id = item$contentDetails$videoId %||%
-          item$snippet$resourceId$videoId %||% NA_character_,
-        title = item$snippet$title %||% NA_character_,
-        description = item$snippet$description %||% NA_character_,
-        published_at = item$snippet$publishedAt %||% NA_character_,
-        channel_id = item$snippet$channelId %||% NA_character_,
-        channel_title = item$snippet$channelTitle %||% NA_character_,
-        position = item$snippet$position %||% NA_integer_,
-        video_owner_channel_id = item$snippet$videoOwnerChannelId %||% NA_character_,
-        video_owner_channel_title = item$snippet$videoOwnerChannelTitle %||% NA_character_,
-        video_published_at = item$contentDetails$videoPublishedAt %||% NA_character_,
-        privacy_status = item$status$privacyStatus %||% NA_character_,
-        stringsAsFactors = FALSE
-      )
-    }))
-  }
-
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_playlist_items",
-    results_found = nrow(result),
-    response_format = "data.frame",
-    pagination_used = pages$page_count > 1
-  )
+  })
 }

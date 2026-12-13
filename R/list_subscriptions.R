@@ -15,11 +15,13 @@
 #' @param part Character vector of subscription resource parts.
 #' @param order Sort order: `"alphabetical"`, `"relevance"`, or `"unread"`.
 #' @param max_results Maximum total number of subscriptions to return.
+#' Ignored, with `page_token`, when `subscription_ids` is supplied: every
+#' subscription found is returned.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw API
 #' response with all collected items.
 #' @param auth Authentication method, `"key"` or `"token"`. Authenticated-user
-#' filters require OAuth.
+#' filters and `subscription_ids` require OAuth.
 #'
 #' @return A data frame when `simplify = TRUE`; otherwise a subscriptions-list
 #' response.
@@ -42,7 +44,7 @@ list_subscriptions <- function(channel_id = NULL,
                                page_token = NULL,
                                simplify = TRUE,
                                auth = if (mine || my_recent_subscribers ||
-                                            my_subscribers) {
+                                            my_subscribers || !is.null(subscription_ids)) {
                                  "token"
                                } else {
                                  "key"
@@ -96,56 +98,31 @@ list_subscriptions <- function(channel_id = NULL,
       class = "tuber_invalid_subscription_filter"
     )
   }
-  oauth_filter <- mine || my_recent_subscribers || my_subscribers
+  oauth_filter <- mine || my_recent_subscribers || my_subscribers ||
+    !is.null(subscription_ids)
   if (oauth_filter && auth != "token") {
-    abort("Authenticated-user filters require OAuth.", class = "tuber_auth_required")
+    abort(
+      "Authenticated-user filters and `subscription_ids` require OAuth.",
+      class = "tuber_auth_required"
+    )
   }
 
-  by_ids <- !is.null(subscription_ids)
   query <- list(
     part = paste(part, collapse = ","),
     channelId = channel_id,
-    id = if (by_ids) paste(subscription_ids, collapse = ",") else NULL,
     mine = if (mine) "true" else NULL,
     myRecentSubscribers = if (my_recent_subscribers) "true" else NULL,
     mySubscribers = if (my_subscribers) "true" else NULL,
     forChannelId = if (is.null(for_channel_ids)) NULL else paste(for_channel_ids, collapse = ","),
-    order = order,
-    maxResults = if (by_ids) NULL else min(max_results, 50),
-    pageToken = if (by_ids) NULL else page_token
+    order = order
   )
-  fetch_page <- function(token = NULL, remaining = max_results) {
-    page_query <- query
-    if (!by_ids) {
-      page_query$pageToken <- token
-      page_query$maxResults <- min(remaining, query$maxResults)
-    }
-    tuber_GET("subscriptions", page_query, auth = auth)
-  }
-  response <- fetch_page(page_token)
-  pages <- if (by_ids) {
-    list(
-      items = head(response$items %||% list(), max_results),
-      page_count = 1L,
-      final_page_token = NULL
-    )
+  collected <- if (is.null(subscription_ids)) {
+    collect_pages("subscriptions", query, max_results, 50, page_token = page_token, auth = auth)
   } else {
-    paginate_api_request(response, fetch_page, max_results = max_results)
-  }
-  response$items <- pages$items
-  response$nextPageToken <- pages$final_page_token
-
-  if (!simplify) {
-    return(add_tuber_attributes(
-      response,
-      api_calls_made = pages$page_count,
-      function_name = "list_subscriptions",
-      results_found = length(pages$items),
-      response_format = "list"
-    ))
+    collect_by_ids("subscriptions", query, subscription_ids, auth = auth)
   }
 
-  result <- items_to_frame(pages$items, function(item) {
+  list_result(collected, simplify, "list_subscriptions", function(item) {
     data.frame(
       subscription_id = item$id %||% NA_character_,
       channel_id = item$snippet$channelId %||% NA_character_,
@@ -161,11 +138,4 @@ list_subscriptions <- function(channel_id = NULL,
       stringsAsFactors = FALSE
     )
   })
-  add_tuber_attributes(
-    result,
-    api_calls_made = pages$page_count,
-    function_name = "list_subscriptions",
-    results_found = nrow(result),
-    response_format = "data.frame"
-  )
 }

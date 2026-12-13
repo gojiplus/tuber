@@ -11,7 +11,9 @@ set_comment_moderation_status(
 )
 }
 \arguments{
-\item{comment_ids}{Character vector. The IDs of the comments to update.}
+\item{comment_ids}{Character vector. The IDs of the comments to
+update, at most 50. Longer vectors are refused rather than split, because a
+failure partway through would leave only some comments updated.}
 
 \item{moderation_status}{Character. Valid values are 'heldForReview', 'published', 'rejected'.}
 

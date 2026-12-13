@@ -32,8 +32,15 @@ arguments accept one value. Functions that expose several YouTube filters
 require exactly one primary filter and report conflicting combinations before
 making a request.
 
-`max_results` always limits the total number of returned items. The function
-may make several requests because YouTube caps individual response pages.
+`max_results` limits the total number of returned items. The function may make
+several requests because YouTube caps individual response pages. Looking
+resources up by ID ignores `max_results` and returns every one found, in batches
+of 50 IDs, the most YouTube accepts per request.
+
+Collection ends at the first empty page. YouTube sometimes sends a page token
+with one, so a token left in a raw response does not prove that more results
+exist.
+
 `page_token` selects the first page when a caller needs to resume a previous
 request.
 

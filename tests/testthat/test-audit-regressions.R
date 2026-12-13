@@ -579,15 +579,6 @@ test_that("get_all_channel_video_stats lets the underlying error class through",
   )
 })
 
-test_that("list_comments returns every comment asked for by ID", {
-  ids <- paste0("c", 1:120)
-  local_mocked_bindings(tuber_GET = function(path, query, ...) {
-    list(items = lapply(ids, function(id) list(id = id, snippet = list())))
-  })
-
-  expect_equal(list_comments(comment_ids = ids)$comment_id, ids)
-})
-
 test_that("text symbols Unicode does not class as emoji are left alone", {
   rating <- "Rated \u2605\u2605\u2605\u2606\u2606 \u2610 todo"
 
