@@ -1,9 +1,11 @@
 #' Set up Authorization
 #'
-#' The function reads a cached token when one exists. Otherwise, it opens the
-#' system browser and asks Google to authorize the application. By default,
-#' tokens are stored in the user's R cache directory rather than the project
-#' directory.
+#' The function reuses the cached token when it belongs to the requested app and
+#' carries the requested scope. Otherwise, it opens the system browser, asks
+#' Google to authorize the application, and replaces the cached token. By
+#' default, tokens are stored in the user's R cache directory rather than the
+#' project directory. To switch between apps or scopes without signing in each
+#' time, give each its own `token` path.
 #'
 #' The cache file holds the token together with the OAuth client, including
 #' the client secret, because an access token lasts an hour and can only be
@@ -15,10 +17,13 @@
 #' @param scope Character. \code{ssl}, \code{basic},
 #' \code{own_account_readonly}, \code{upload_and_manage_own_videos},
 #' \code{channel_memberships}, \code{partner}, and \code{partner_audit}.
-#' Required. \code{ssl} and \code{basic} are basically interchangeable.
-#' Default is \code{ssl}.
+#' \code{ssl} and \code{basic} are basically interchangeable. The default,
+#' `NULL`, accepts whatever scope the cached token carries, and asks for
+#' \code{ssl} when there is no token to go by.
 #' @param token Path to the token cache. The default is
 #' `file.path(tools::R_user_dir("tuber", "cache"), "oauth-token.rds")`.
+#' @param reauth If `TRUE`, ignore the cached token and sign in again. Use it
+#' when Google has revoked or expired the token.
 #' @param \dots Additional arguments passed to
 #'   \code{\link[httr2]{oauth_flow_auth_code}}
 #'
@@ -37,91 +42,78 @@
 #'   "YOUR-CLIENT-ID.apps.googleusercontent.com",
 #'   "YOUR-CLIENT-SECRET"
 #' )
+#' yt_oauth(reauth = TRUE)
 #' }
 
 yt_oauth <- function(
   app_id = NULL,
   app_secret = NULL,
-  scope = "ssl",
+  scope = NULL,
   token = file.path(tools::R_user_dir("tuber", "cache"), "oauth-token.rds"),
+  reauth = FALSE,
   ...
 ) {
-
-  # Modern validation using checkmate
   if (!is.null(app_id)) {
     assert_character(app_id, len = 1, min.chars = 1, .var.name = "app_id")
   }
-
   if (!is.null(app_secret)) {
     assert_character(app_secret, len = 1, min.chars = 1, .var.name = "app_secret")
   }
-
-  assert_choice(scope, c("ssl", "basic", "own_account_readonly",
-                         "upload_and_manage_own_videos", "channel_memberships",
-                         "partner", "partner_audit"),
-                .var.name = "scope")
+  if (!is.null(scope)) {
+    assert_choice(scope, names(.oauth_scopes), .var.name = "scope")
+  }
   assert_character(token, len = 1, min.chars = 1, .var.name = "token")
+  assert_flag(reauth, .var.name = "reauth")
 
   cached <- if (file.exists(token)) .read_token_file(token)
+  same_app <- !is.null(cached) && (is.null(app_id) || identical(app_id, cached$client$id))
   client <- if (!is.null(app_id) && !is.null(app_secret)) {
     .oauth_client(app_id, app_secret)
-  } else {
+  } else if (same_app && is.null(app_secret)) {
     cached$client
   }
+  if (is.null(client)) {
+    abort(
+      c(
+        "`app_id` and `app_secret` are required for new authentication.",
+        i = "Create OAuth credentials at https://console.cloud.google.com/apis/credentials"
+      ),
+      have_token_file = file.exists(token),
+      class = "tuber_oauth_credentials_required"
+    )
+  }
 
-  if (is.null(cached)) {
-    if (is.null(client)) {
-      abort(
-        c(
-          "`app_id` and `app_secret` are required for new authentication.",
-          i = "Create OAuth credentials at https://console.cloud.google.com/apis/credentials"
-        ),
-        have_token_file = file.exists(token),
-        class = "tuber_oauth_credentials_required"
+  granted <- if (same_app) .granted_scopes(cached$token)
+  wanted <- if (!is.null(scope)) .oauth_scopes[[scope]]
+  stale <- if (is.null(cached)) {
+    NULL
+  } else if (reauth) {
+    "You asked to sign in again."
+  } else if (!same_app) {
+    "The cached token belongs to a different OAuth app."
+  } else if (!is.null(wanted) && !wanted %in% granted) {
+    paste0("The cached token does not carry the \"", scope, "\" scope.")
+  }
+
+  if (!is.null(cached) && is.null(stale)) {
+    google_token <- cached$token
+    if (!identical(client$secret, cached$client$secret)) {
+      .try_save_token(google_token, client, token)
+    }
+  } else {
+    if (!is.null(stale)) {
+      inform(
+        c(stale, i = paste0("The new token will replace the one in ", token, ".")),
+        class = "tuber_token_replaced"
       )
     }
-
-    scope_url <- switch(scope,
-      ssl = "https://www.googleapis.com/auth/youtube.force-ssl",
-      basic = "https://www.googleapis.com/auth/youtube",
-      own_account_readonly = "https://www.googleapis.com/auth/youtube.readonly",
-      upload_and_manage_own_videos = "https://www.googleapis.com/auth/youtube.upload",
-      channel_memberships =
-        "https://www.googleapis.com/auth/youtube.channel-memberships.creator",
-      partner_audit = "https://www.googleapis.com/auth/youtubepartner-channel-audit",
-      partner = "https://www.googleapis.com/auth/youtubepartner"
-    )
-
     google_token <- oauth_flow_auth_code(
       client,
       auth_url = .oauth_auth_url,
-      scope = scope_url,
+      scope = wanted %||% granted %||% .oauth_scopes[["ssl"]],
       ...
     )
-
-    # A failed save is survivable -- the token still works for this session --
-    # but refusing to clobber httr's cache is deliberate and must propagate.
-    # (tryCatch() matches its *last* listed handler first, so an `error =`
-    # arm would swallow the specific condition; hence the explicit test.)
-    saved <- tryCatch(
-      .save_token_file(google_token, client, token),
-      error = function(e) e
-    )
-    if (inherits(saved, "error")) {
-      if (inherits(saved, "tuber_token_would_clobber")) {
-        stop(saved)
-      }
-      warn(
-        c(
-          paste0("Could not save the OAuth token to ", token, "."),
-          i = "The token still works for this session."
-        ),
-        parent = saved,
-        class = "tuber_token_save_error"
-      )
-    }
-  } else {
-    google_token <- cached$token
+    .try_save_token(google_token, client, token)
   }
 
   options(google_token = google_token, tuber.oauth_client = client)

@@ -7,8 +7,9 @@
 yt_oauth(
   app_id = NULL,
   app_secret = NULL,
-  scope = "ssl",
+  scope = NULL,
   token = file.path(tools::R_user_dir("tuber", "cache"), "oauth-token.rds"),
+  reauth = FALSE,
   ...
 )
 }
@@ -22,11 +23,15 @@ token is cached.}
 \item{scope}{Character. \code{ssl}, \code{basic},
 \code{own_account_readonly}, \code{upload_and_manage_own_videos},
 \code{channel_memberships}, \code{partner}, and \code{partner_audit}.
-Required. \code{ssl} and \code{basic} are basically interchangeable.
-Default is \code{ssl}.}
+\code{ssl} and \code{basic} are basically interchangeable. The default,
+`NULL`, accepts whatever scope the cached token carries, and asks for
+\code{ssl} when there is no token to go by.}
 
 \item{token}{Path to the token cache. The default is
 `file.path(tools::R_user_dir("tuber", "cache"), "oauth-token.rds")`.}
+
+\item{reauth}{If `TRUE`, ignore the cached token and sign in again. Use it
+when Google has revoked or expired the token.}
 
 \item{\dots}{Additional arguments passed to
 \code{\link[httr2]{oauth_flow_auth_code}}}
@@ -36,10 +41,12 @@ The OAuth token, invisibly. The function also sets the
 `google_token` option and saves the token at `token`.
 }
 \description{
-The function reads a cached token when one exists. Otherwise, it opens the
-system browser and asks Google to authorize the application. By default,
-tokens are stored in the user's R cache directory rather than the project
-directory.
+The function reuses the cached token when it belongs to the requested app and
+carries the requested scope. Otherwise, it opens the system browser, asks
+Google to authorize the application, and replaces the cached token. By
+default, tokens are stored in the user's R cache directory rather than the
+project directory. To switch between apps or scopes without signing in each
+time, give each its own `token` path.
 }
 \details{
 The cache file holds the token together with the OAuth client, including
@@ -52,6 +59,7 @@ yt_oauth(
   "YOUR-CLIENT-ID.apps.googleusercontent.com",
   "YOUR-CLIENT-SECRET"
 )
+yt_oauth(reauth = TRUE)
 }
 }
 \references{

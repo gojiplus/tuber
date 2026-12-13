@@ -148,3 +148,91 @@ test_that("yt_set_key rejects anything but one non-empty string", {
   expect_error(yt_set_key(""), "key")
   expect_error(yt_set_key(c("a", "b")), "key")
 })
+
+scope_urls <- c(
+  ssl = "https://www.googleapis.com/auth/youtube.force-ssl",
+  channel_memberships = "https://www.googleapis.com/auth/youtube.channel-memberships.creator"
+)
+
+local_cached_app <- function(scope = "ssl", env = parent.frame()) {
+  tf <- withr::local_tempfile(fileext = ".rds", .local_envir = env)
+  withr::local_options(google_token = NULL, tuber.oauth_client = NULL, .local_envir = env)
+  token <- fake_httr2_token("cached", scope = scope_urls[[scope]])
+  saveRDS(fake_token_cache(token, tuber:::.oauth_client("A", "secret-a")), tf)
+  tf
+}
+
+test_that("yt_oauth signs in again for a different app or scope", {
+  cases <- list(
+    list(args = list("B", "secret-b"), id = "B", scope = "ssl"),
+    list(args = list(scope = "channel_memberships"), id = "A", scope = "channel_memberships"),
+    list(args = list(reauth = TRUE), id = "A", scope = "ssl")
+  )
+  for (case in cases) {
+    tf <- local_cached_app()
+    local_mocked_bindings(oauth_flow_auth_code = function(client, auth_url, scope) {
+      fake_httr2_token(paste("new for", client$id), scope = scope)
+    })
+
+    expect_message(
+      result <- do.call(yt_oauth, c(case$args, token = tf)),
+      class = "tuber_token_replaced"
+    )
+
+    expect_equal(result$access_token, paste("new for", case$id))
+    expect_equal(result$scope, scope_urls[[case$scope]])
+    expect_equal(getOption("tuber.oauth_client")$id, case$id)
+    saved <- readRDS(tf)
+    expect_identical(saved$token, result)
+    expect_equal(saved$client$id, case$id)
+  }
+})
+
+test_that("signing in again keeps the cached token's scope", {
+  tf <- local_cached_app("channel_memberships")
+  local_mocked_bindings(oauth_flow_auth_code = function(client, auth_url, scope) {
+    fake_httr2_token("new", scope = scope)
+  })
+
+  result <- suppressMessages(yt_oauth(reauth = TRUE, token = tf))
+
+  expect_equal(result$scope, scope_urls[["channel_memberships"]])
+})
+
+test_that("yt_oauth reuses a cached token that matches", {
+  local_mocked_bindings(
+    oauth_flow_auth_code = function(...) stop("no sign-in should happen")
+  )
+  for (args in list(
+    list(), list("A"), list("A", "secret-a"), list("A", "secret-a", scope = "ssl")
+  )) {
+    tf <- local_cached_app()
+    expect_no_message(result <- do.call(yt_oauth, c(args, token = tf)))
+    expect_equal(result$access_token, "cached")
+    expect_equal(getOption("tuber.oauth_client")$id, "A")
+  }
+})
+
+test_that("yt_oauth saves a rotated client secret", {
+  tf <- local_cached_app()
+
+  yt_oauth("A", "rotated", token = tf)
+
+  saved <- readRDS(tf)
+  expect_equal(saved$client$secret, "rotated")
+  expect_equal(saved$token$access_token, "cached")
+})
+
+test_that("a failed sign-in leaves the cached token in place", {
+  tf <- local_cached_app()
+  before <- readRDS(tf)
+  local_mocked_bindings(oauth_flow_auth_code = function(...) stop("browser closed"))
+
+  expect_error(suppressMessages(yt_oauth("B", "secret-b", token = tf)), "browser closed")
+  expect_equal(readRDS(tf), before)
+})
+
+test_that("a different app needs its secret", {
+  tf <- local_cached_app()
+  expect_error(yt_oauth("B", token = tf), class = "tuber_oauth_credentials_required")
+})

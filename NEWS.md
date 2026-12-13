@@ -2,6 +2,13 @@
 
 * `get_channel_details()` looks channels up by handle, with or without the
   `@`: `get_channel_details(handles = "@GoogleDevelopers")`.
+* `yt_oauth()` reuses the cached token only when it belongs to the app and
+  carries the scope you ask for. It used to ignore a new `app_id`, `app_secret`
+  or `scope` and pair the old token with the new app. It now signs in again and
+  replaces the cached token. `scope` defaults to `NULL`: keep the cached token's
+  scope, or ask for `"ssl"` when there is none.
+* `yt_oauth(reauth = TRUE)` signs in again. Before, the only way out of a
+  revoked token was to delete the cache file.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.

@@ -14,6 +14,30 @@ NULL
 .oauth_auth_url <- "https://accounts.google.com/o/oauth2/auth"
 .oauth_token_url <- "https://oauth2.googleapis.com/token"
 
+.oauth_scopes <- c(
+  ssl = "https://www.googleapis.com/auth/youtube.force-ssl",
+  basic = "https://www.googleapis.com/auth/youtube",
+  own_account_readonly = "https://www.googleapis.com/auth/youtube.readonly",
+  upload_and_manage_own_videos = "https://www.googleapis.com/auth/youtube.upload",
+  channel_memberships =
+    "https://www.googleapis.com/auth/youtube.channel-memberships.creator",
+  partner = "https://www.googleapis.com/auth/youtubepartner",
+  partner_audit = "https://www.googleapis.com/auth/youtubepartner-channel-audit"
+)
+
+.reauth_hint <- "Run `yt_oauth(reauth = TRUE)` to authenticate again."
+
+#' Scopes Google granted with a token
+#'
+#' @param token An httr2 token. Google lists the scopes, separated by spaces, in
+#'   the token response, and httr2 keeps them.
+#' @return A character vector, or `NULL` when the token does not say.
+#' @keywords internal
+#' @noRd
+.granted_scopes <- function(token) {
+  if (is.null(token$scope)) NULL else strsplit(token$scope, " ", fixed = TRUE)[[1]]
+}
+
 #' Build the OAuth client for a set of app credentials
 #'
 #' @param app_id Client ID from Google Cloud Console
@@ -62,7 +86,7 @@ yt_access_token <- function() {
       abort(
         c(
           "The access token has expired and cannot be refreshed.",
-          i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+          i = .reauth_hint
         ),
         class = "tuber_token_expired"
       )
@@ -73,7 +97,7 @@ yt_access_token <- function() {
         abort(
           c(
             "Could not refresh the access token.",
-            i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+            i = .reauth_hint
           ),
           parent = e,
           class = "tuber_token_refresh_failed"
@@ -88,7 +112,7 @@ yt_access_token <- function() {
     abort(
       c(
         "The stored token carries no access token.",
-        i = "Run `yt_oauth()` with your `app_id` and `app_secret` to authenticate again."
+        i = .reauth_hint
       ),
       class = "tuber_token_invalid"
     )
@@ -161,4 +185,33 @@ yt_access_token <- function() {
     file = path
   )
   invisible(path)
+}
+
+#' Save a token, treating a failed save as survivable
+#'
+#' The token still works for this session, so a full disk is a warning. Refusing
+#' to clobber httr's cache is deliberate and propagates. (tryCatch() matches its
+#' *last* listed handler first, so an `error =` arm would swallow the specific
+#' condition; hence the explicit test.)
+#'
+#' @inheritParams .save_token_file
+#' @return NULL, invisibly.
+#' @keywords internal
+#' @noRd
+.try_save_token <- function(token, client, path) {
+  saved <- tryCatch(.save_token_file(token, client, path), error = function(e) e)
+  if (inherits(saved, "tuber_token_would_clobber")) {
+    stop(saved)
+  }
+  if (inherits(saved, "error")) {
+    warn(
+      c(
+        paste0("Could not save the OAuth token to ", path, "."),
+        i = "The token still works for this session."
+      ),
+      parent = saved,
+      class = "tuber_token_save_error"
+    )
+  }
+  invisible(NULL)
 }
