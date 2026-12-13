@@ -6,7 +6,7 @@
     * macos-latest: R 4.6.2
     * windows-latest: R 4.6.2
 * R-hub, all on R-devel: windows, macos-arm64, linux
-* win-builder: R-devel, R 4.6.2, R 4.5.3
+* win-builder: R 4.6.2, R 4.5.3
 
 ## R CMD check results
 
