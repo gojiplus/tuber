@@ -296,7 +296,7 @@ print.tuber_result <- function(x, ...) {
 
 #' Subset method for tuber results
 #'
-#' Preserves tuber metadata attributes when subsetting
+#' Keeps tuber metadata when the result is still a table or an API response
 #'
 #' @param x A tuber_result object
 #' @param ... Arguments passed to the underlying subset method
@@ -304,6 +304,12 @@ print.tuber_result <- function(x, ...) {
 #' @keywords internal
 `[.tuber_result` <- function(x, ...) {
   result <- NextMethod("[")
+
+  # A column pulled out of a table is a plain vector. Left classed, it prints
+  # API metadata and dplyr refuses to combine it with other vectors.
+  if (is.data.frame(x) && !is.data.frame(result)) {
+    return(result)
+  }
 
   # Preserve tuber attributes
   attrs <- attributes(x)

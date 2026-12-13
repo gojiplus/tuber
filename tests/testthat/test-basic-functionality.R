@@ -42,3 +42,22 @@ test_that("Authentication functions exist", {
   expect_true(exists("yt_get_key"))
   expect_true(exists("yt_set_key"))
 })
+
+test_that("a column pulled out of a result is a plain vector", {
+  plain <- data.frame(id = c("a", "b"), n = c(1, 2))
+  plain$tags <- list("x", c("y", "z"))
+  for (base in list(plain, dplyr::as_tibble(plain))) {
+    result <- tuber:::add_tuber_attributes(base, function_name = "f", results_found = 2)
+    for (column in names(base)) {
+      expect_identical(result[, column, drop = TRUE], base[[column]])
+    }
+    expect_equal(dplyr::coalesce(result[, "n", drop = TRUE], 0), c(1, 2))
+    for (table in list(result[1, ], result["n"], result[, "n", drop = FALSE])) {
+      expect_s3_class(table, c("tuber_result", "data.frame"))
+      expect_equal(attr(table, "tuber_function"), "f")
+    }
+  }
+
+  response <- tuber:::add_tuber_attributes(list(items = list(1), kind = "k"), function_name = "f")
+  expect_equal(attr(response["items"], "tuber_function"), "f")
+})

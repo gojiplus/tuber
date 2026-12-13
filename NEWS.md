@@ -32,6 +32,9 @@
   `tuber_comment_fetch_error` and `tuber_caption_download_error` are gone.
 * `yt_oauth()` makes the token cache readable by its owner only, on macOS and
   Linux. Existing files are tightened the next time they are read.
+* Pulling one column out of a result, as in `x[, "view_count"]`, returns a plain
+  vector. It kept the result's class, so `summary()` printed API metadata and
+  `dplyr::if_else()` and joins failed.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.
