@@ -165,7 +165,7 @@ tuber_request <- function(path, query = list(), auth = "token",
     req_url_path_append(prefix, path)
 
   if (length(query) > 0) {
-    req <- req_url_query(req, !!!query)
+    req <- req_url_query(req, !!!query, .multi = "explode")
   }
 
   req <- if (auth == "token") {
@@ -490,8 +490,10 @@ tuber_GET <- function(path, query, auth = "token") { # nolint: object_name_linte
   # acted on a POST whose response was lost. Each attempt spends quota.
   method <- if (grepl("^captions/", path)) "download" else "list"
   resp <- call_api_with_retry(function() {
+    # Built first: a missing key or token fails here, before quota is charged.
+    req <- tuber_request(path, query, auth)
     track_quota_usage(path, method)
-    tuber_perform(tuber_request(path, query, auth))
+    tuber_perform(req)
   })
 
   res <- if (grepl("^captions/", path)) {

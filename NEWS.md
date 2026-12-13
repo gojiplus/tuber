@@ -8,7 +8,8 @@
 * `set_comment_moderation_status()` refuses more than 50 comment IDs, the most
   YouTube accepts. Splitting them could leave only some comments updated.
 * `list_abuse_report_reasons()` drops its `auth` argument and always uses OAuth.
-  It defaulted to an API key, which YouTube rejects for this endpoint.
+  It defaulted to an API key, which YouTube rejects for this endpoint. It also
+  sends several parts the way this endpoint documents.
 
 ## New features
 

@@ -17,9 +17,11 @@ list_abuse_report_reasons <- function(part = c("id", "snippet"),
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_string(language, min.chars = 1, .var.name = "language")
 
+  # Unlike the rest of the API, this endpoint wants `part` repeated, not a
+  # comma-separated list.
   response <- tuber_GET(
     "videoAbuseReportReasons",
-    query = list(part = paste(part, collapse = ","), hl = language),
+    query = list(part = part, hl = language),
     auth = "token"
   )
   items <- response$items %||% list()

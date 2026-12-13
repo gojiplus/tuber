@@ -65,3 +65,13 @@ test_that("a write is sent once, whatever the error", {
 
   expect_length(log$queries, 1)
 })
+
+test_that("a read without credentials is refused before quota is charged", {
+  withr::local_envvar(YOUTUBE_KEY = NA)
+  withr::local_options(google_token = NULL)
+  yt_reset_quota()
+  withr::defer(yt_reset_quota())
+  expect_error(list_playlists(channel_id = "c"), class = "tuber_key_required")
+  expect_error(list_abuse_report_reasons(), class = "tuber_auth_required")
+  expect_equal(sum(yt_get_quota_usage()$quota_used), 0)
+})

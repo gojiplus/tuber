@@ -164,7 +164,7 @@ test_that("list_abuse_report_reasons signs in, as YouTube requires", {
   local_fake_token()
   httr2::local_mocked_responses(function(req) {
     expect_true("Authorization" %in% names(req$headers))
-    expect_null(httr2::url_parse(req$url)$query$key)
+    expect_match(req$url, "part=id&part=snippet", fixed = TRUE)
     json_response(list(items = list(list(id = "S", snippet = list(label = "Spam")))))
   })
   expect_equal(list_abuse_report_reasons()$reason_id, "S")

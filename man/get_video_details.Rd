@@ -39,9 +39,11 @@ counts and no list columns.
 When \code{simplify = FALSE}: List with items containing video details.
 
 The result includes metadata as attributes:
-- \code{tuber_api_calls}: Number of requests answered. Retries are not
-  counted here; \code{\link{yt_get_quota_usage}} counts them.
+- \code{tuber_api_calls}: Number of requests answered
 - \code{tuber_results_found}: Number of videos found
+
+Retries are not included in \code{tuber_api_calls};
+\code{\link{yt_get_quota_usage}} counts them.
 }
 \description{
 Get details for one or more YouTube videos efficiently using batch processing.
