@@ -10,47 +10,26 @@ conditional_unnest_wider <- function(data_input, var) {
 # Added to squash notes on devtools check.
 utils::globalVariables(c("kind", "etag", "items", "snippet"))
 
+# Flattens one level of each resource part. Fields nested deeper, such as
+# thumbnails and tags, stay list columns.
 json_to_df <- function(res) {
-  intermediate <- res |>
+  flat <- res |>
     enframe() |>
     pivot_wider() |>
     unnest(cols = c(kind, etag)) |>
-    # reflect level of nesting in column name
     rename(response_kind = kind, response_etag = etag) |>
     unnest(items) |>
     unnest_wider(col = items) |>
-    # reflect level of nesting in column name for those that may not be unique
-    rename(items_kind = kind, items_etag = etag) |>
-    # snippet may not be present (e.g., when only statistics is requested)
-    conditional_unnest_wider(var = "snippet")
+    rename(items_kind = kind, items_etag = etag)
 
-  intermediate_2 <- intermediate |>
-    # fields that may not be available:
-    # live streaming details
-    conditional_unnest_wider(var = "liveStreamingDetails") |>
-    # region restriction (rental videos)
-    conditional_unnest_wider(var = "regionRestriction") |>
-    conditional_unnest_wider(var = "regionRestriction_allowed") |>
-    # statistics
-    conditional_unnest_wider(var = "statistics") |>
-    # status
-    conditional_unnest_wider(var = "status") |>
-    # player
-    conditional_unnest_wider(var = "player") |>
-    # contentDetails
-    conditional_unnest_wider(var = "contentDetails") |>
-    conditional_unnest_wider(var = "topicDetails") |>
-    conditional_unnest_wider(var = "localized") |>
-    conditional_unnest_wider(var = "pageInfo") |>
-    # thumbnails
-    conditional_unnest_wider(var = "thumbnails") |>
-    conditional_unnest_wider(var = "thumbnails_default") |>
-    conditional_unnest_wider(var = "thumbnails_standard") |>
-    conditional_unnest_wider(var = "thumbnails_medium") |>
-    conditional_unnest_wider(var = "thumbnails_high") |>
-    conditional_unnest_wider(var = "thumbnails_maxres")
-
-  intermediate_2
+  parts <- c(
+    "snippet", "liveStreamingDetails", "statistics", "status", "player",
+    "contentDetails", "topicDetails", "pageInfo"
+  )
+  for (part in parts) {
+    flat <- conditional_unnest_wider(flat, part)
+  }
+  flat
 }
 
 #' Get Video Details
@@ -83,6 +62,10 @@ json_to_df <- function(res) {
 #' requested API parts. Since `part` is user-selectable, these columns retain
 #' YouTube's field names rather than the fixed snake-case schemas used by
 #' `list_*()` functions. Owner-only parts cannot be simplified.
+#' Fields nested more than one level down, such as `snippet_tags`,
+#' `snippet_thumbnails` and `contentDetails_regionRestriction`, are list
+#' columns, which `write.csv()` cannot save. `get_video_stats()` returns numeric
+#' counts and no list columns.
 #' When \code{simplify = FALSE}: List with items containing video details.
 #'
 #' The result includes metadata as attributes:

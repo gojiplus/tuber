@@ -38,6 +38,10 @@
 * `tuber_cache_clear(pattern = "videoCategories")` clears that endpoint. Cache
   keys were bare hashes, so no endpoint name ever matched.
 * `compare_channels()` no longer reports a repeated ID as a missing channel.
+* `get_video_details()` documents which columns are lists, and the batch
+  processing vignette uses column names that exist.
+* `list_popular_videos()` documents that YouTube's chart has covered only music,
+  movies and gaming since July 2025.
 * The "Using tuber" vignette runs its examples against canned API responses, so
   its output matches what tuber returns. It had shown dislike counts, which
   YouTube made private in December 2021, and a username lookup that failed.
