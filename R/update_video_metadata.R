@@ -141,7 +141,16 @@ update_video_metadata <- function(
   body <- list(id = video_id)
 
   if ("snippet" %in% parts) {
-    mutable_snippet <- c("title", "description", "tags", "categoryId", "defaultLanguage")
+    # YouTube resets an omitted defaultAudioLanguage to "en-US", so it rides
+    # along even though this function cannot set it.
+    mutable_snippet <- c(
+      "title",
+      "description",
+      "tags",
+      "categoryId",
+      "defaultLanguage",
+      "defaultAudioLanguage"
+    )
     snippet <- (item$snippet %||% list())[mutable_snippet]
     snippet <- snippet[!vapply(snippet, is.null, logical(1))]
     body$snippet <- modifyList(snippet, snippet_updates)

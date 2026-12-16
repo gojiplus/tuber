@@ -7,7 +7,7 @@
 upload_video(
   file,
   snippet = NULL,
-  status = list(privacyStatus = "public"),
+  status = list(privacyStatus = "private"),
   notify_subscribers = TRUE,
   on_behalf_of_content_owner = NULL,
   content_owner_channel_id = NULL,
@@ -27,7 +27,8 @@ other fields.  Coerced to a JSON object}
 \item{status}{Additional fields to be put into the \code{status} input.
 options for `status` are `license` (which should hold:
 `creativeCommon`, or `youtube`), `privacyStatus`, `publicStatsViewable`,
-`publishAt`.}
+`publishAt`. The video is private unless `privacyStatus` says otherwise,
+even when `status` is `NULL` or omits it; YouTube itself would publish it.}
 
 \item{notify_subscribers}{Whether YouTube should notify subscribers about
 the new video.}

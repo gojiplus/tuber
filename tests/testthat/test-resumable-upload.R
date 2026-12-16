@@ -409,7 +409,8 @@ test_that("upload_caption resumes an interrupted upload", {
   result <- upload_caption(
     file = path,
     video_id = "abcdefghijk",
-    caption_name = "English"
+    caption_name = "English",
+    language = "en"
   )
 
   expect_equal(seen$call, 3)

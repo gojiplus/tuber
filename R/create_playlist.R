@@ -2,7 +2,7 @@
 #'
 #' @param title string; Required. The title of the playlist.
 #' @param description string; Optional. The description of the playlist.
-#' @param status string; Optional. Default: 'public'. Can be one of: 'private', 'public', or
+#' @param status string; Optional. Default: 'private'. Can be one of: 'private', 'public', or
 #' 'unlisted'.
 #'
 #' @return The created playlist's details.
@@ -17,7 +17,7 @@
 #'
 #' create_playlist(title = "My New Playlist", description = "This is a test playlist.")
 #' }
-create_playlist <- function(title, description = "", status = "public") {
+create_playlist <- function(title, description = "", status = "private") {
   # Modern validation using checkmate
   assert_character(title, len = 1, min.chars = 1, .var.name = "title")
   assert_character(description, len = 1, .var.name = "description")

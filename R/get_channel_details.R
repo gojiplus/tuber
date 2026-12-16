@@ -169,6 +169,8 @@ flatten_channel_data <- function(items) {
       channel_id = item$id %||% NA_character_,
       title = item$snippet$title %||% NA_character_,
       description = item$snippet$description %||% NA_character_,
+      localized_title = item$snippet$localized$title %||% NA_character_,
+      localized_description = item$snippet$localized$description %||% NA_character_,
       published_at = item$snippet$publishedAt %||% NA_character_,
       country = item$snippet$country %||% NA_character_,
       default_language = item$snippet$defaultLanguage %||% NA_character_,

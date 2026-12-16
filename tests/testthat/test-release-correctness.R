@@ -138,6 +138,7 @@ test_that("upload_caption follows the resumable upload protocol", {
     file = caption_file,
     video_id = "abcdefghijk",
     caption_name = "English",
+    language = "hi",
     on_behalf_of_content_owner = "owner-1"
   )
 
@@ -150,6 +151,7 @@ test_that("upload_caption follows the resumable upload protocol", {
   metadata <- jsonlite::fromJSON(as.character(seen$post$body$data))
   expect_equal(metadata$snippet$videoId, "abcdefghijk")
   expect_equal(metadata$snippet$name, "English")
+  expect_equal(metadata$snippet$language, "hi")
 
   expect_equal(seen$put$url, "https://upload.example/caption")
   expect_equal(
