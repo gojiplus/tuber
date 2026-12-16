@@ -876,6 +876,8 @@ test_that("an upload is private unless privacyStatus says otherwise", {
   expect_equal(sent_privacy(status = list(license = "youtube")), "private")
   expect_equal(sent_privacy(status = NULL), "private")
   expect_equal(sent_privacy(status = list(privacyStatus = "public")), "public")
+  # modifyList() would drop an explicit NULL, so it must be refused first.
+  expect_error(sent_privacy(status = list(privacyStatus = NULL)), "privacyStatus")
 })
 
 test_that("post_comment has no channel_id argument", {
