@@ -22,10 +22,10 @@ only available to authorized YouTube content partners.}
 The updated playlist resource.
 }
 \description{
-Changes a playlist title without deleting the existing description or
-default language. YouTube replaces every mutable property in the `snippet`
-part during an update, so this function retrieves and preserves the other
-snippet properties first.
+Changes a playlist title without deleting the existing description,
+default language, or translated titles and descriptions. YouTube clears an
+omitted description, default language, or `localizations` part during an
+update, so this function retrieves and resends them.
 }
 \examples{
 \dontrun{

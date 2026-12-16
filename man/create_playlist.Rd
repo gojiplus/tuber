@@ -4,14 +4,14 @@
 \alias{create_playlist}
 \title{Create New Playlist}
 \usage{
-create_playlist(title, description = "", status = "public")
+create_playlist(title, description = "", status = "private")
 }
 \arguments{
 \item{title}{string; Required. The title of the playlist.}
 
 \item{description}{string; Optional. The description of the playlist.}
 
-\item{status}{string; Optional. Default: 'public'. Can be one of: 'private', 'public', or
+\item{status}{string; Optional. Default: 'private'. Can be one of: 'private', 'public', or
 'unlisted'.}
 }
 \value{

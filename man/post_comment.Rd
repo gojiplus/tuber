@@ -4,12 +4,10 @@
 \alias{post_comment}
 \title{Post a Top-Level Comment}
 \usage{
-post_comment(video_id, channel_id = NULL, text)
+post_comment(video_id, text)
 }
 \arguments{
 \item{video_id}{Character. ID of the video to comment on.}
-
-\item{channel_id}{Character. Optional ID of the channel that owns the video.}
 
 \item{text}{Character. The text of the comment.}
 }

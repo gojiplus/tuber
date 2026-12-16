@@ -8,7 +8,7 @@ upload_caption(
   file,
   video_id,
   caption_name,
-  language = "en-US",
+  language,
   is_draft = FALSE,
   on_behalf_of_content_owner = NULL,
   open_url = FALSE,
@@ -24,7 +24,8 @@ upload_caption(
 \item{caption_name}{Name of the caption track. YouTube limits names to 150
 characters.}
 
-\item{language}{BCP 47 language tag for the caption track.}
+\item{language}{BCP 47 language tag for the caption track, such as `"hi"`
+or `"en-US"`. YouTube has no default, so it is required.}
 
 \item{is_draft}{Whether the caption track should remain a draft.}
 
@@ -53,7 +54,8 @@ protocol. The request requires OAuth 2.0 authorization.
 upload_caption(
   file = "captions.vtt",
   video_id = "dQw4w9WgXcQ",
-  caption_name = "English"
+  caption_name = "English",
+  language = "en"
 )
 }
 }

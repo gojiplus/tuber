@@ -7,7 +7,8 @@
 #' @param video_id YouTube video ID.
 #' @param caption_name Name of the caption track. YouTube limits names to 150
 #'   characters.
-#' @param language BCP 47 language tag for the caption track.
+#' @param language BCP 47 language tag for the caption track, such as `"hi"`
+#'   or `"en-US"`. YouTube has no default, so it is required.
 #' @param is_draft Whether the caption track should remain a draft.
 #' @param on_behalf_of_content_owner Optional YouTube content-owner ID. This is
 #'   only available to authorized YouTube content partners.
@@ -30,14 +31,15 @@
 #' upload_caption(
 #'   file = "captions.vtt",
 #'   video_id = "dQw4w9WgXcQ",
-#'   caption_name = "English"
+#'   caption_name = "English",
+#'   language = "en"
 #' )
 #' }
 upload_caption <- function(
   file,
   video_id,
   caption_name,
-  language = "en-US",
+  language,
   is_draft = FALSE,
   on_behalf_of_content_owner = NULL,
   open_url = FALSE,

@@ -1,9 +1,9 @@
 #' Change a Playlist Title
 #'
-#' Changes a playlist title without deleting the existing description or
-#' default language. YouTube replaces every mutable property in the `snippet`
-#' part during an update, so this function retrieves and preserves the other
-#' snippet properties first.
+#' Changes a playlist title without deleting the existing description,
+#' default language, or translated titles and descriptions. YouTube clears an
+#' omitted description, default language, or `localizations` part during an
+#' update, so this function retrieves and resends them.
 #'
 #' @param playlist_id YouTube playlist ID.
 #' @param new_title New playlist title.
@@ -33,7 +33,7 @@ change_playlist_title <- function(playlist_id,
 
   current <- list_playlists(
     playlist_ids = playlist_id,
-    part = "snippet",
+    part = c("snippet", "localizations"),
     simplify = FALSE,
     auth = "token"
   )
@@ -45,7 +45,8 @@ change_playlist_title <- function(playlist_id,
     )
   }
 
-  old_snippet <- current$items[[1]]$snippet %||% list()
+  current_item <- current$items[[1]]
+  old_snippet <- current_item$snippet %||% list()
   snippet <- list(
     title = new_title,
     description = old_snippet$description %||% ""
@@ -54,13 +55,18 @@ change_playlist_title <- function(playlist_id,
     snippet$defaultLanguage <- old_snippet$defaultLanguage
   }
 
-  query <- list(part = "snippet")
+  body <- list(id = playlist_id, snippet = snippet)
+  parts <- "snippet"
+  # playlists.update clears localizations left out of the request, even when
+  # `localizations` is not in `part`.
+  if (length(current_item$localizations) > 0) {
+    body$localizations <- current_item$localizations
+    parts <- c(parts, "localizations")
+  }
+
+  query <- list(part = paste(parts, collapse = ","))
   if (!is.null(on_behalf_of_content_owner)) {
     query$onBehalfOfContentOwner <- on_behalf_of_content_owner
   }
-  tuber_PUT(
-    "playlists",
-    query = query,
-    body = list(id = playlist_id, snippet = snippet)
-  )
+  tuber_PUT("playlists", query = query, body = body)
 }

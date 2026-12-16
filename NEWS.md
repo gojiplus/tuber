@@ -1,3 +1,36 @@
+# tuber (development version)
+
+## Breaking changes
+
+* `upload_caption()` requires `language`. It defaulted to `"en-US"`, so a
+  caption track in any other language was labeled English unless the caller
+  remembered to say otherwise. YouTube has no default.
+* `create_playlist()` makes private playlists by default, as YouTube does. It
+  defaulted to public.
+* `upload_video()` uploads privately unless `status$privacyStatus` says
+  otherwise. It defaulted to public, and a custom `status` without
+  `privacyStatus`, or `status = NULL`, also published the video, because
+  YouTube makes an upload public when the field is omitted. With no
+  `snippet` and `status = NULL` it now uploads a private video rather than
+  raising `tuber_missing_video_metadata`, which is gone.
+* `post_comment()` drops `channel_id`. `commentThreads.insert` identifies the
+  thread by video, so the argument did nothing documented.
+* `get_channel_details()`, `list_playlists()` and `list_popular_videos()`
+  return `localized_title` and `localized_description` after `description`,
+  which moves the later columns. `language` asks YouTube for localized text,
+  which arrives only in those fields, so the simplified data frames ignored
+  it.
+
+## Bug fixes
+
+* `update_video_metadata()` keeps a video's `defaultAudioLanguage`. It left the
+  field out of the request, and YouTube resets an omitted audio language to
+  `"en-US"`, so editing only the title of a Hindi video relabeled its audio as
+  English.
+* `change_playlist_title()` keeps a playlist's translated titles and
+  descriptions. YouTube clears `localizations` that an update leaves out, and
+  the function sent only the snippet.
+
 # tuber 3.1.0
 
 ## Breaking changes

@@ -8,7 +8,8 @@
 #' @param status Additional fields to be put into the \code{status} input.
 #' options for `status` are `license` (which should hold:
 #' `creativeCommon`, or `youtube`), `privacyStatus`, `publicStatsViewable`,
-#' `publishAt`.
+#' `publishAt`. The video is private unless `privacyStatus` says otherwise,
+#' even when `status` is `NULL` or omits it; YouTube itself would publish it.
 #' @param notify_subscribers Whether YouTube should notify subscribers about
 #'   the new video.
 #' @param on_behalf_of_content_owner Optional YouTube content-owner ID. This is
@@ -47,7 +48,7 @@
 upload_video <- function(
   file,
   snippet = NULL,
-  status = list(privacyStatus = "public"),
+  status = list(privacyStatus = "private"),
   notify_subscribers = TRUE,
   on_behalf_of_content_owner = NULL,
   content_owner_channel_id = NULL,
@@ -127,17 +128,10 @@ upload_video <- function(
     snippet <- NULL
   }
 
-  if (length(status) == 0) {
-    status <- NULL
-  }
+  # YouTube publishes a video whose privacyStatus is omitted.
+  status <- modifyList(list(privacyStatus = "private"), status %||% list())
 
   metadata <- Filter(Negate(is.null), list(snippet = snippet, status = status))
-  if (length(metadata) == 0) {
-    abort(
-      "At least one of `snippet` or `status` must contain video metadata.",
-      class = "tuber_missing_video_metadata"
-    )
-  }
 
   part <- paste(names(metadata), collapse = ",")
   query <- list(

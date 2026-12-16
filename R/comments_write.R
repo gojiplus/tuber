@@ -5,7 +5,6 @@
 #' a video is required.
 #'
 #' @param video_id Character. ID of the video to comment on.
-#' @param channel_id Character. Optional ID of the channel that owns the video.
 #' @param text Character. The text of the comment.
 #'
 #' @return A list containing the API response.
@@ -19,7 +18,7 @@
 #'
 #' post_comment(video_id = "yJXTXN4xrI8", text = "Great video!")
 #' }
-post_comment <- function(video_id, channel_id = NULL, text) {
+post_comment <- function(video_id, text) {
   assert_string(video_id, min.chars = 1, .var.name = "video_id")
   assert_character(text, len = 1, min.chars = 1, .var.name = "text")
 
@@ -33,11 +32,6 @@ post_comment <- function(video_id, channel_id = NULL, text) {
       )
     )
   )
-
-  if (!is.null(channel_id)) {
-    assert_character(channel_id, len = 1, min.chars = 1, .var.name = "channel_id")
-    body$snippet$channelId <- channel_id
-  }
 
   tuber_POST_json(
     path = "commentThreads",

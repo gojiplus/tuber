@@ -218,9 +218,34 @@ test_that("update_video_metadata sends a single tag as a JSON array", {
   expect_match(seen$json, '"tags":[]', fixed = TRUE)
 })
 
+test_that("a title edit keeps the video's audio language", {
+  # YouTube resets an omitted snippet.defaultAudioLanguage to "en-US".
+  local_fake_token()
+  seen <- new.env(parent = emptyenv())
+  httr2::local_mocked_responses(function(req) {
+    if (!is.null(req$body)) {
+      seen$json <- request_json(req)
+      return(json_response(list(id = "abcdefghijk")))
+    }
+    json_response(list(items = list(list(
+      id = "abcdefghijk",
+      snippet = list(
+        title = "Old",
+        categoryId = "22",
+        defaultLanguage = "hi",
+        defaultAudioLanguage = "hi"
+      )
+    ))))
+  })
+
+  update_video_metadata("abcdefghijk", title = "New")
+  expect_match(seen$json, '"title":"New"', fixed = TRUE)
+  expect_match(seen$json, '"defaultAudioLanguage":"hi"', fixed = TRUE)
+})
+
 test_that("post_comment requires a video", {
   local_fake_token()
-  expect_error(post_comment(channel_id = "UCx", text = "hi"), "video_id")
+  expect_error(post_comment(text = "hi"), "video_id")
 })
 
 test_that("set_comment_moderation_status names its vector argument in the plural", {
@@ -549,7 +574,12 @@ test_that("upload arguments are checked before a session opens or quota is charg
     "max_tries"
   )
   expect_error(
-    upload_caption(empty, video_id = "abcdefghijk", caption_name = "English"),
+    upload_caption(
+      empty,
+      video_id = "abcdefghijk",
+      caption_name = "English",
+      language = "en"
+    ),
     class = "tuber_empty_file"
   )
   expect_equal(requests, 0L)
@@ -737,4 +767,160 @@ test_that("upload_video matches privacy and license values exactly", {
     "license"
   )
   expect_equal(requests, 0L)
+})
+
+# Omitted fields that YouTube clears or invents -------------------------------
+
+test_that("renaming a playlist keeps its translated titles", {
+  # playlists.update clears localizations that the request leaves out.
+  local_fake_token()
+  seen <- new.env(parent = emptyenv())
+  localizations <- list(
+    en = list(title = "English title", description = "English text")
+  )
+  httr2::local_mocked_responses(function(req) {
+    if (!is.null(req$body)) {
+      seen$url <- req$url
+      seen$json <- request_json(req)
+      return(json_response(list(id = "PL1")))
+    }
+    seen$get_url <- req$url
+    json_response(list(items = list(list(
+      id = "PL1",
+      snippet = list(title = "Old", description = "D", defaultLanguage = "hi"),
+      localizations = localizations
+    ))))
+  })
+
+  change_playlist_title("PL1", "New")
+  expect_match(seen$get_url, "part=snippet%2Clocalizations", fixed = TRUE)
+  expect_match(seen$url, "part=snippet%2Clocalizations", fixed = TRUE)
+  expect_match(
+    seen$json,
+    '"localizations":{"en":{"title":"English title","description":"English text"}}',
+    fixed = TRUE
+  )
+  expect_match(seen$json, '"defaultLanguage":"hi"', fixed = TRUE)
+})
+
+test_that("renaming a playlist without translations sends only the snippet", {
+  local_fake_token()
+  seen <- new.env(parent = emptyenv())
+  httr2::local_mocked_responses(function(req) {
+    if (!is.null(req$body)) {
+      seen$url <- req$url
+      seen$json <- request_json(req)
+      return(json_response(list(id = "PL1")))
+    }
+    json_response(list(items = list(list(
+      id = "PL1",
+      snippet = list(title = "Old", description = "D")
+    ))))
+  })
+
+  change_playlist_title("PL1", "New")
+  expect_match(seen$url, "part=snippet$")
+  expect_false(grepl("localizations", seen$json, fixed = TRUE))
+})
+
+test_that("a caption upload must name its language", {
+  # YouTube has no default caption language; guessing en-US mislabels the track.
+  local_fake_token()
+  httr2::local_mocked_responses(function(req) stop("no request expected"))
+  file <- withr::local_tempfile(fileext = ".vtt", lines = "WEBVTT")
+  expect_error(
+    upload_caption(file, video_id = "abcdefghijk", caption_name = "Track"),
+    "language"
+  )
+})
+
+test_that("a new playlist is private unless asked otherwise", {
+  local_fake_token()
+  seen <- new.env(parent = emptyenv())
+  httr2::local_mocked_responses(function(req) {
+    seen$json <- request_json(req)
+    json_response(list(id = "PL1"))
+  })
+  create_playlist("Title")
+  expect_match(seen$json, '"privacyStatus":"private"', fixed = TRUE)
+})
+
+test_that("an upload is private unless privacyStatus says otherwise", {
+  # videos.insert makes a video public when privacyStatus is omitted.
+  local_mocked_bindings(
+    yt_check_token = function() invisible(NULL),
+    yt_access_token = function() "fake-token",
+    track_quota_usage = function(...) invisible(NULL),
+    .package = "tuber"
+  )
+  seen <- new.env(parent = emptyenv())
+  httr2::local_mocked_responses(function(req) {
+    if (identical(req$method, "POST")) {
+      seen$metadata <- req$body$data
+      if (is.raw(seen$metadata)) seen$metadata <- rawToChar(seen$metadata)
+      return(httr2::response(
+        200L,
+        headers = list(location = "https://upload.example/session")
+      ))
+    }
+    httr2::response_json(201L, body = list(id = "abcdefghijk"))
+  })
+  path <- withr::local_tempfile(fileext = ".mp4")
+  writeBin(as.raw(1:10), path)
+  sent_privacy <- function(...) {
+    upload_video(path, snippet = list(title = "T"), ...)
+    jsonlite::fromJSON(seen$metadata)$status$privacyStatus
+  }
+
+  expect_equal(sent_privacy(), "private")
+  expect_equal(sent_privacy(status = list(license = "youtube")), "private")
+  expect_equal(sent_privacy(status = NULL), "private")
+  expect_equal(sent_privacy(status = list(privacyStatus = "public")), "public")
+  # modifyList() would drop an explicit NULL, so it must be refused first.
+  expect_error(sent_privacy(status = list(privacyStatus = NULL)), "privacyStatus")
+})
+
+test_that("post_comment has no channel_id argument", {
+  # commentThreads.insert takes a video or post ID, not a channel ID.
+  expect_false("channel_id" %in% names(formals(post_comment)))
+})
+
+localized_snippet <- list(
+  title = "Original",
+  description = "Original text",
+  localized = list(title = "Localized", description = "Localized text")
+)
+
+test_that("`language` reaches the simplified channel frame", {
+  httr2::local_mocked_responses(function(req) {
+    expect_match(req$url, "hl=fr", fixed = TRUE)
+    json_response(list(items = list(list(id = "UC1", snippet = localized_snippet))))
+  })
+  withr::local_envvar(YOUTUBE_KEY = "fake-key")
+  result <- get_channel_details(channel_ids = "UC1", language = "fr")
+  expect_equal(result$title, "Original")
+  expect_equal(result$localized_title, "Localized")
+  expect_equal(result$localized_description, "Localized text")
+  empty <- flatten_channel_data(list())
+  expect_true(all(c("localized_title", "localized_description") %in% names(empty)))
+})
+
+test_that("`language` reaches the simplified playlist frame", {
+  httr2::local_mocked_responses(function(req) {
+    json_response(list(items = list(list(id = "PL1", snippet = localized_snippet))))
+  })
+  withr::local_envvar(YOUTUBE_KEY = "fake-key")
+  result <- list_playlists(playlist_ids = "PL1", language = "fr")
+  expect_equal(result$localized_title, "Localized")
+  expect_equal(result$localized_description, "Localized text")
+})
+
+test_that("`language` reaches the simplified popular-videos frame", {
+  httr2::local_mocked_responses(function(req) {
+    json_response(list(items = list(list(id = "v1", snippet = localized_snippet))))
+  })
+  withr::local_envvar(YOUTUBE_KEY = "fake-key")
+  result <- list_popular_videos(language = "fr", max_results = 1)
+  expect_equal(result$localized_title, "Localized")
+  expect_equal(result$localized_description, "Localized text")
 })
