@@ -1,4 +1,4 @@
-# tuber
+# tuber: an R client for the YouTube Data API
 
 [![R-CMD-check](https://github.com/gojiplus/tuber/actions/workflows/R-CMD-check.yml/badge.svg)](https://github.com/gojiplus/tuber/actions/workflows/R-CMD-check.yml)
 [![CRAN status](https://www.r-pkg.org/badges/version/tuber)](https://cran.r-project.org/package=tuber)
