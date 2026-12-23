@@ -45,9 +45,9 @@ Similarly, to search for videos matching either "boating" or "sailing"
 but not "fishing",
 set the q parameter value to boating|sailing -fishing"}
 
-\item{max_results}{With `NULL`, read one page at YouTube's default size.
+\item{max_results}{With `NULL`, use YouTube's default page size.
   Maximum number of items that should be returned in total.
-Integer. Optional. Can be between 1 and 500. Omit for a single page. If
+Integer. Optional. Can be between 1 and 500. Omit both limits for a single page. If
 \code{get_all = TRUE}, multiple API calls are made until this many
 results are collected (subject to YouTube limits). Requesting a large number
 of results will consume more API quota. Search results are
@@ -117,7 +117,7 @@ Default is \code{TRUE}.
 If \code{FALSE}, it returns the search-list response as a list.}
 
 \item{get_all}{Follow page tokens to reach an explicit `max_results`.
-With no limit, the function always returns one page.}
+With no result or page limit, the function returns one page.}
 
 \item{page_token}{specific page in the result set that should be
 returned, optional}

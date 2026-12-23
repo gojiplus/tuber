@@ -132,4 +132,4 @@ caption <- download_caption(tracks$caption_id[[1]], as_raw = FALSE)
 
 ## License
 
-`tuber` is released under the [MIT License](LICENSE).
+`tuber` is released under the [MIT License](https://opensource.org/license/mit).

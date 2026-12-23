@@ -1,5 +1,5 @@
 # Integration tests for real API testing
-# These tests run when an API key is available via yt_set_key() or YOUTUBE_KEY env var
+# Set TUBER_LIVE=true and supply the required API key or OAuth token.
 # ==============================================================================
 # Channel Functions
 # ==============================================================================

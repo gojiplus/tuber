@@ -55,3 +55,15 @@ test_that("simplifying threads preserves the order YouTube returned", {
 test_that("video filters cannot silently disappear from mixed searches", {
   expect_error(yt_search("topic", video_duration = "long"), class = "tuber_conflicting_parameters")
 })
+
+test_that("explicit page limits preserve Google's page size", {
+  tokens <- character()
+  local_mocked_bindings(tuber_GET = function(path, query, ...) {
+    expect_null(query$maxResults)
+    tokens <<- c(tokens, query$pageToken %||% "start")
+    list(items = list(list(id = list(videoId = "v"))), nextPageToken = paste0("p", length(tokens)))
+  })
+  result <- yt_search("topic", max_pages = 2)
+  expect_identical(tokens, c("start", "p1"))
+  expect_equal(nrow(result), 2)
+})

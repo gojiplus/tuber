@@ -14,9 +14,9 @@
 #' Similarly, to search for videos matching either "boating" or "sailing"
 #' but not "fishing",
 #' set the q parameter value to boating|sailing -fishing"
-#' @param max_results With `NULL`, read one page at YouTube's default size.
+#' @param max_results With `NULL`, use YouTube's default page size.
 #'   Maximum number of items that should be returned in total.
-#' Integer. Optional. Can be between 1 and 500. Omit for a single page. If
+#' Integer. Optional. Can be between 1 and 500. Omit both limits for a single page. If
 #' \code{get_all = TRUE}, multiple API calls are made until this many
 #' results are collected (subject to YouTube limits). Requesting a large number
 #' of results will consume more API quota. Search results are
@@ -69,7 +69,7 @@
 #' @param page_token specific page in the result set that should be
 #' returned, optional
 #' @param get_all Follow page tokens to reach an explicit `max_results`.
-#'   With no limit, the function always returns one page.
+#'   With no result or page limit, the function returns one page.
 #' @param max_pages Maximum number of pages to retrieve when get_all is TRUE.
 #' Default is Inf (no page limit). Setting a lower value can reduce API quota
 #' usage.
