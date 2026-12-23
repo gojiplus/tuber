@@ -25,10 +25,5 @@ figure/
 # definitive site. See R Packages (2e), ch. 19.
 /docs/
 
-_site/
-sphinx-docs/reference/
-sphinx-docs/_ext/rd2sphinx_domain.py
-__pycache__/
-
 # Reverse-dependency check output is regenerated, never committed.
 /revdep/

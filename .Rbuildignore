@@ -1,7 +1,8 @@
 ^.*\.Rproj$
 ^README.Rmd$
 ^\.Rproj\.user$
-^.github$
+^\.git$
+^\.github$
 ^.httr-oauth$
 ^dev$
 ^figure$
@@ -36,7 +37,5 @@ _pkgdown.yml
 ^\.Rhistory$
 ^\.Rapp\.history$
 ^\.\.Rcheck$
-^sphinx-docs$
-^_site$
 ^\.codespellrc$
 ^lychee\.toml$
