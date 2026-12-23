@@ -54,7 +54,7 @@ arguments, so treat it as a credential.
 
 ## Wait for YouTube to process an upload
 
-In the development version, use the ID returned by `upload_video()` to check
+Use the ID returned by `upload_video()` to check
 processing without uploading the same file again. To wait for a caption,
 supply its track ID as the second argument. Each video check uses one quota
 unit and each caption check uses 50.

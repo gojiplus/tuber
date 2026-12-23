@@ -119,3 +119,26 @@ test_that("the promise handles processing and HTTP errors through the same OAuth
     expect_equal(yt_get_quota_usage()$quota_used[[1]], 101)
   })
 })
+
+test_that("an async timeout stops before scheduling an unaffordable delay", {
+  skip_if_not_installed("promises")
+  skip_if_not_installed("later")
+  skip_if_not_installed("curl")
+  local_fake_token()
+  yt_reset_quota()
+  withr::defer(yt_reset_quota())
+  log <- local_youtube(function(query, attempt) {
+    item <- list(id = "v", processingDetails = list(processingStatus = "processing"))
+    json_response(list(items = list(item)))
+  })
+  later::with_temp_loop({
+    result <- new.env()
+    pending <- wait_for_upload("v", timeout = 10, interval = 30, async = TRUE)
+    promises::catch(pending, function(error) result$error <- error)
+    deadline <- Sys.time() + 5
+    while (!length(result) && Sys.time() < deadline) later::run_now(0.05)
+    expect_s3_class(result$error, "tuber_processing_timeout")
+    expect_identical(result$error$polls, 1L)
+    expect_length(log$queries, 1L)
+  })
+})

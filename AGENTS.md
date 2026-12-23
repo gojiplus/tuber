@@ -16,7 +16,7 @@ devtools::check()
 pkgdown::build_site()
 ```
 
-Tests that call YouTube skip without credentials. Set a public-data key with
+Live reads require `TUBER_LIVE=true` and credentials. Set a public-data key with
 `yt_set_key()` for integration tests. OAuth tests that access account data need
 a usable token from `yt_oauth()`.
 
