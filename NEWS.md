@@ -23,6 +23,10 @@
 
 ## Bug fixes
 
+* Paginated reads stop with a `tuber_repeated_page_token` error before
+  requesting the same page twice. Previously a repeated token could lead
+  to duplicate rows and unnecessary quota use.
+
 * `update_video_metadata()` keeps a video's `defaultAudioLanguage`. It left the
   field out of the request, and YouTube resets an omitted audio language to
   `"en-US"`, so editing only the title of a Hindi video relabeled its audio as

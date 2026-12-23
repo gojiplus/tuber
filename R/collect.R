@@ -36,7 +36,8 @@ collect_pages <- function(path, query, max_results, page_size, min_page_size = 1
     response,
     fetch_page,
     max_results = max_results,
-    max_pages = max_pages
+    max_pages = max_pages,
+    initial_page_token = page_token
   )
   response$items <- pages$items %||% list()
   response$nextPageToken <- pages$final_page_token

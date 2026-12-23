@@ -9,7 +9,8 @@ paginate_api_request(
   fetch_next_page_fn,
   extract_items_fn = function(res) res$items,
   max_results = Inf,
-  max_pages = Inf
+  max_pages = Inf,
+  initial_page_token = NULL
 )
 }
 \arguments{
@@ -24,6 +25,8 @@ res$items}
 \item{max_results}{Maximum number of items to collect. Default: Inf}
 
 \item{max_pages}{Maximum number of pages to retrieve. Default: Inf}
+
+\item{initial_page_token}{Token used to fetch the first page, if resuming.}
 }
 \value{
 List with items (all collected items) and metadata

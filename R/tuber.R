@@ -89,6 +89,7 @@ add_tuber_attributes <- function(result,
 #' \code{final_page_token} pointing past items that were never returned, so a
 #' caller resuming from that token would silently skip them.
 #'
+#' @param initial_page_token Token used to fetch the first page, if resuming.
 #' @param initial_response The response from the initial API call
 #' @param fetch_next_page_fn Function that takes a page token and the number of
 #' items still wanted, and returns the next page
@@ -102,7 +103,9 @@ paginate_api_request <- function(initial_response,
                                  fetch_next_page_fn,
                                  extract_items_fn = function(res) res$items,
                                  max_results = Inf,
-                                 max_pages = Inf) {
+                                 max_pages = Inf,
+                                 initial_page_token = NULL) {
+  requested_tokens <- initial_page_token
   all_items <- extract_items_fn(initial_response)
   if (length(all_items) > max_results) {
     all_items <- all_items[seq_len(max_results)]
@@ -113,6 +116,13 @@ paginate_api_request <- function(initial_response,
 
   while (!is.null(page_token) && is.character(page_token) &&
            length(all_items) < max_results && page_count < max_pages) {
+    if (page_token %in% requested_tokens) {
+      abort(
+        "YouTube returned a repeated page token. Stopped before requesting the same page twice.",
+        class = "tuber_repeated_page_token"
+      )
+    }
+    requested_tokens <- c(requested_tokens, page_token)
     remaining <- max_results - length(all_items)
     # Only live chat sends this: how long to wait before the next request.
     if (!is.null(polling_interval)) {

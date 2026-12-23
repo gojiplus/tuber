@@ -112,3 +112,40 @@ test_that("live chat uses YouTube's path and waits as long as it asks", {
   expect_equal(result$pollingIntervalMillis, 10000)
   expect_equal(result$nextPageToken, "t2")
 })
+
+test_that("comments never request the same page twice within a collection", {
+  for (tokens in list(c("a", "a"), c("a", "b", "a"))) {
+    log <- local_youtube(function(query, attempt) {
+      json_response(list(
+        items = list(list(id = query$pageToken %||% "first")),
+        nextPageToken = tokens[[min(attempt, length(tokens))]]
+      ))
+    })
+    expect_error(
+      list_comments(parent_id = "parent", max_results = 4),
+      class = "tuber_repeated_page_token"
+    )
+    expect_length(log$queries, length(tokens))
+  }
+})
+
+test_that("resuming includes the starting token in the cycle check", {
+  log <- local_youtube(function(query, attempt) {
+    json_response(list(items = list(list(id = "a")), nextPageToken = query$pageToken))
+  })
+  expect_error(
+    list_comments(parent_id = "parent", page_token = "start", max_results = 2, simplify = FALSE),
+    class = "tuber_repeated_page_token"
+  )
+  expect_length(log$queries, 1)
+  expect_identical(log$queries[[1]]$pageToken, "start")
+})
+
+test_that("a repeated token is harmless when no further page is needed", {
+  log <- local_youtube(function(query, attempt) {
+    json_response(list(items = list(list(id = paste0("c", attempt))), nextPageToken = "a"))
+  })
+  comments <- list_comments(parent_id = "parent", max_results = 2)
+  expect_identical(comments$comment_id, c("c1", "c2"))
+  expect_length(log$queries, 2)
+})
