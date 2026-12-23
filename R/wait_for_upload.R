@@ -38,8 +38,8 @@ wait_for_upload <- function(video_id, caption_id = NULL, timeout = 300, interval
   assert_string(video_id, min.chars = 1)
   assert_string(caption_id, min.chars = 1, null.ok = TRUE)
   assert_flag(async)
-  checkmate::assert_number(timeout, lower = .Machine$double.eps, finite = TRUE)
-  checkmate::assert_number(interval, lower = .Machine$double.eps, finite = TRUE)
+  assert_number(timeout, lower = .Machine$double.eps, finite = TRUE)
+  assert_number(interval, lower = .Machine$double.eps, finite = TRUE)
   is_video <- is.null(caption_id)
   path <- if (is_video) "videos" else "captions"
   query <- if (is_video) {
@@ -137,7 +137,7 @@ upload_status <- function(items, video_id, caption_id) {
     reason <- item$snippet$failureReason
     allowed <- c("syncing", "serving", "failed")
   }
-  if (!checkmate::test_string(status) || !status %in% allowed) {
+  if (!test_string(status) || !status %in% allowed) {
     abort("YouTube returned an unknown or missing processing status.",
       class = "tuber_unknown_processing_status", status = status
     )

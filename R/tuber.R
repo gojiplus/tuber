@@ -7,7 +7,7 @@
 #' @importFrom askpass askpass
 #' @importFrom checkmate assert_character assert_numeric assert_integerish
 #' @importFrom checkmate assert_logical assert_choice assert_string assert_list
-#' @importFrom checkmate assert_flag assert_count
+#' @importFrom checkmate assert_flag assert_count assert_number test_string
 #' @importFrom rlang abort warn inform %||%
 #' @importFrom httr2 request req_url_path_append req_url_query req_headers
 #' @importFrom httr2 req_headers_redacted req_body_json req_body_raw req_body_file
