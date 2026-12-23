@@ -5,7 +5,7 @@
 #'
 #' @name tuber
 #' @importFrom askpass askpass
-#' @importFrom checkmate assert_character assert_numeric assert_integerish
+#' @importFrom checkmate assert_character assert_numeric assert_int
 #' @importFrom checkmate assert_logical assert_choice assert_string assert_list
 #' @importFrom checkmate assert_flag assert_count assert_number test_string
 #' @importFrom rlang abort warn inform %||%

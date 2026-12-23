@@ -10,7 +10,7 @@
 get_playlist_item_ids <- function(playlist_id = NULL,
                                   playlist_item_ids = NULL,
                                   video_id = NULL,
-                                  max_results = 50,
+                                  max_results = NULL,
                                   page_token = NULL,
                                   auth = "key") {
   result <- list_playlist_items(

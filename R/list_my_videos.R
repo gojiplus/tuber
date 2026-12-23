@@ -2,7 +2,8 @@
 #'
 #' Lists videos in the authenticated channel's uploads playlist.
 #'
-#' @param max_results Maximum total number of videos to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of videos to return.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw
 #' playlist-items response.
@@ -13,9 +14,10 @@
 #' \dontrun{
 #' list_my_videos(max_results = 100)
 #' }
-list_my_videos <- function(max_results = 50,
+list_my_videos <- function(max_results = NULL,
                            page_token = NULL,
                            simplify = TRUE) {
+  assert_int(max_results, lower = 1, null.ok = TRUE, tol = 0)
   channel <- get_my_channel(part = "id", simplify = TRUE)
   if (nrow(channel) == 0) {
     abort(

@@ -6,7 +6,7 @@
 \usage{
 list_channel_members(
   part = "snippet",
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   mode = "all_current",
   has_access_to_level = NULL,
@@ -17,7 +17,8 @@ list_channel_members(
 \arguments{
 \item{part}{Parts to retrieve. Valid values are "snippet". Default is "snippet".}
 
-\item{max_results}{Maximum total number of members to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of members to return.}
 
 \item{page_token}{Specific page token to retrieve. Optional.}
 

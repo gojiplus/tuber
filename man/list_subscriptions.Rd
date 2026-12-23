@@ -13,7 +13,7 @@ list_subscriptions(
   for_channel_ids = NULL,
   part = c("snippet", "contentDetails"),
   order = "relevance",
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE,
   auth = if (mine || my_recent_subscribers || my_subscribers ||
@@ -45,7 +45,8 @@ subscriptions.}
 
 \item{order}{Sort order: `"alphabetical"`, `"relevance"`, or `"unread"`.}
 
-\item{max_results}{Maximum total number of subscriptions to return.
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of subscriptions to return.
 Ignored, with `page_token`, when `subscription_ids` is supplied: every
 subscription found is returned.}
 

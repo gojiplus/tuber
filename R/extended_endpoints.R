@@ -18,7 +18,8 @@ NULL
 #' `"completed"`.
 #' @param broadcast_type Optional broadcast type: `"all"`, `"event"`, or
 #' `"persistent"`.
-#' @param max_results Maximum number of broadcasts to return. Ignored, with
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum number of broadcasts to return. Ignored, with
 #' `page_token`, when `broadcast_ids` is supplied: every broadcast found is returned.
 #' @param page_token Page token at which to start.
 #' @param simplify Whether to return a simplified data frame
@@ -40,7 +41,7 @@ list_live_broadcasts <- function(broadcast_ids = NULL,
                                  status = NULL,
                                  mine = FALSE,
                                  broadcast_type = NULL,
-                                 max_results = 50,
+                                 max_results = NULL,
                                  page_token = NULL,
                                  simplify = TRUE) {
   n_filters <- sum(!is.null(broadcast_ids), !is.null(status), isTRUE(mine))
@@ -62,7 +63,7 @@ list_live_broadcasts <- function(broadcast_ids = NULL,
 
   assert_character(part, min.len = 1, .var.name = "part")
   assert_flag(simplify, .var.name = "simplify")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
 
   if (!is.null(status)) {
     assert_choice(status, c("active", "all", "upcoming", "completed"), .var.name = "status")

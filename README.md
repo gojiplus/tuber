@@ -69,10 +69,14 @@ promises::then(pending, print, function(error) message(conditionMessage(error)))
 
 ## Examples
 
-Search for videos:
+By default, search returns one page of videos, channels and playlists in
+YouTube's order, with no language preference. Use `resource_type` and
+`resource_id` to identify each result. To get just videos, specify the type
+and use the `video_id` column.
 
 ```r
-videos <- yt_search("Barack Obama", max_results = 25)
+results <- yt_search("Barack Obama")
+videos <- yt_search("Barack Obama", type = "video", max_results = 25)
 ```
 
 Look a channel up by its handle:

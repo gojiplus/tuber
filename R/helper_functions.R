@@ -42,7 +42,7 @@ analyze_channel <- function(channel_id,
                             include_comments = FALSE) {
   # Modern validation using checkmate
   assert_character(channel_id, len = 1, min.chars = 1, .var.name = "channel_id")
-  assert_integerish(max_videos, len = 1, lower = 1, upper = 500, .var.name = "max_videos")
+  assert_int(max_videos, lower = 1, upper = 500, tol = 0)
   assert_choice(auth, c("token", "key"), .var.name = "auth")
   assert_logical(include_comments, len = 1, .var.name = "include_comments")
 
@@ -313,7 +313,7 @@ analyze_trends <- function(search_terms,
   assert_character(search_terms, min.len = 1, .var.name = "search_terms")
   assert_choice(time_period, c("week", "month", "year", "all"), .var.name = "time_period")
   assert_choice(order, c("relevance", "date", "rating", "viewCount"), .var.name = "order")
-  assert_integerish(max_results, len = 1, lower = 1, upper = 50, .var.name = "max_results")
+  assert_int(max_results, lower = 1, upper = 50, tol = 0)
   assert_choice(auth, c("token", "key"), .var.name = "auth")
 
   if (!is.null(region_code)) {
@@ -343,6 +343,7 @@ analyze_trends <- function(search_terms,
 
     # Perform search
     search_results <- yt_search(
+      type = "video",
       term = term,
       max_results = max_results,
       order = order,

@@ -23,7 +23,7 @@ add_video_to_playlist <- function(playlist_id, video_id, position = NULL) {
   assert_character(video_id, len = 1, min.chars = 1, .var.name = "video_id")
 
   if (!is.null(position)) {
-    assert_integerish(position, len = 1, lower = 0, .var.name = "position")
+    assert_int(position, lower = 0, tol = 0)
   }
 
   # Prepare the request body

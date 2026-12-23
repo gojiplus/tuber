@@ -109,7 +109,7 @@ get_video_details <- function(video_ids,
   assert_character(video_ids, any.missing = FALSE, min.len = 1, .var.name = "video_ids")
   assert_character(part, min.len = 1, .var.name = "part")
   assert_logical(simplify, len = 1, .var.name = "simplify")
-  assert_integerish(batch_size, len = 1, lower = 1, upper = 50, .var.name = "batch_size")
+  assert_int(batch_size, lower = 1, upper = 50, tol = 0)
   assert_choice(auth, c("token", "key"), .var.name = "auth")
 
   # Auto-detect whether to show progress

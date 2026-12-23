@@ -7,7 +7,7 @@
 list_popular_videos(
   region_code = NULL,
   category_id = NULL,
-  max_results = 50,
+  max_results = NULL,
   part = c("snippet", "statistics"),
   language = NULL,
   page_token = NULL,
@@ -20,7 +20,8 @@ list_popular_videos(
 
 \item{category_id}{Optional video-category ID.}
 
-\item{max_results}{Maximum total number of videos to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of videos to return.}
 
 \item{part}{Character vector of video resource parts.}
 

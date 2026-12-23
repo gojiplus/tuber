@@ -378,7 +378,7 @@ test_that("yt_search date validation does not depend on the local time zone", {
   )
 })
 
-test_that("yt_search prefers English by default and NULL turns that off", {
+test_that("yt_search uses a language preference only when requested", {
   seen <- new.env(parent = emptyenv())
   local_mocked_bindings(tuber_GET = function(path, query, ...) {
     seen$query <- query
@@ -386,6 +386,9 @@ test_that("yt_search prefers English by default and NULL turns that off", {
   })
 
   yt_search("x")
+  expect_null(seen$query$relevanceLanguage)
+
+  yt_search("x", relevance_language = "en")
   expect_equal(seen$query$relevanceLanguage, "en")
 
   yt_search("x", relevance_language = NULL)
@@ -923,4 +926,26 @@ test_that("`language` reaches the simplified popular-videos frame", {
   result <- list_popular_videos(language = "fr", max_results = 1)
   expect_equal(result$localized_title, "Localized")
   expect_equal(result$localized_description, "Localized text")
+})
+
+test_that("near integers cannot change quota or pass upload validation", {
+  original <- .tuber_env$quota_limit[["data"]]
+  withr::defer(yt_set_quota_limit(original))
+  expect_error(yt_set_quota_limit(2 - 1e-9), "limit")
+  expect_identical(.tuber_env$quota_limit[["data"]], original)
+  file <- "test-audit-regressions.R"
+  expect_error(validate_upload(file, upload_chunk_unit, 2 + 1e-9), "max_tries")
+})
+
+test_that("search rejects missing and fractional limits before fetching a page", {
+  calls <- 0L
+  local_mocked_bindings(tuber_GET = function(...) {
+    calls <<- calls + 1L
+    list(items = list())
+  })
+  for (limit in list(NA_integer_, 1.5, 2 - 1e-9, 2 + 1e-9)) {
+    expect_error(yt_search("topic", max_results = limit), "max_results")
+    expect_error(yt_search("topic", max_pages = limit), "max_pages")
+  }
+  expect_identical(calls, 0L)
 })

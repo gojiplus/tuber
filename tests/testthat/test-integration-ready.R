@@ -138,7 +138,7 @@ test_that("yt_search works", {
   skip_on_cran()
   skip_if_no_api_key()
 
-  result <- yt_search(term = "test", max_results = 5, auth = "key")
+  result <- yt_search(term = "test", type = "video", max_results = 5, auth = "key")
 
   expect_s3_class(result, "data.frame")
   expect_true(nrow(result) <= 5)

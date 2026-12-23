@@ -5,7 +5,8 @@
 #'
 #' @param part Parts to retrieve. Valid values are "snippet". Default is "snippet".
 #' @param language Optional language code for localized text.
-#' @param max_results Maximum total number of events to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of events to return.
 #' @param page_token Specific page token to retrieve. Optional.
 #' @param simplify Whether to return a simplified data.frame. Default is TRUE.
 #'
@@ -22,12 +23,12 @@
 #' }
 list_super_chat_events <- function(part = "snippet",
                                    language = NULL,
-                                   max_results = 50,
+                                   max_results = NULL,
                                    page_token = NULL,
                                    simplify = TRUE) {
   # Validation
   assert_character(part, min.len = 1, min.chars = 1, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
 
   query <- list(part = paste(part, collapse = ","))

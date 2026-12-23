@@ -49,8 +49,8 @@ tuber_cache_config <- function(enabled = TRUE,
                                cache_dir = NULL) {
   # Modern validation using checkmate
   assert_flag(enabled, .var.name = "enabled")
-  assert_integerish(default_ttl, len = 1, lower = 60, upper = 86400, .var.name = "default_ttl")
-  assert_integerish(max_size, len = 1, lower = 10, upper = 10000, .var.name = "max_size")
+  assert_int(default_ttl, lower = 60, upper = 86400, tol = 0)
+  assert_int(max_size, lower = 10, upper = 10000, tol = 0)
 
   if (!is.null(cache_dir)) {
     assert_character(cache_dir, len = 1, min.chars = 1, .var.name = "cache_dir")
@@ -118,7 +118,7 @@ tuber_cache_clear <- function(pattern = NULL, older_than = NULL) {
   }
 
   if (!is.null(older_than)) {
-    assert_integerish(older_than, len = 1, lower = 0, .var.name = "older_than")
+    assert_int(older_than, lower = 0, tol = 0)
   }
 
   memory_keys <- ls(.tuber_cache, pattern = "^cache_")

@@ -27,8 +27,7 @@ keywords:
   - social-media
 
 license: MIT
-version: "3.1.0"
-date-released: "2026-12-12"
+version: "4.0.0"
 
 preferred-citation:
   type: manual
@@ -37,5 +36,5 @@ preferred-citation:
     - given-names: Gaurav
       family-names: Sood
   year: 2026
-  notes: "R package version 3.1.0"
+  notes: "R package version 4.0.0"
   url: "https://gojiplus.github.io/tuber/"

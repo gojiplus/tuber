@@ -84,7 +84,7 @@ test_that("an empty first page is followed once", {
       json_response(list(items = list(list(id = "a"))))
     }
   })
-  expect_length(list_playlist_items(playlist_id = "p", simplify = FALSE)$items, 1)
+  expect_length(list_playlist_items(playlist_id = "p", max_results = 1, simplify = FALSE)$items, 1)
   expect_length(log$queries, 2)
 })
 

@@ -1,7 +1,6 @@
 Package: tuber
 Title: Client for the YouTube Data API
-Version: 3.1.0
-Date: 2026-12-12
+Version: 4.0.0
 Language: en-US
 Authors@R: c(
     person("Gaurav", "Sood", , "gsood07@gmail.com", role = c("aut", "cre", "cph")),

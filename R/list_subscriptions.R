@@ -14,7 +14,8 @@
 #' subscriptions.
 #' @param part Character vector of subscription resource parts.
 #' @param order Sort order: `"alphabetical"`, `"relevance"`, or `"unread"`.
-#' @param max_results Maximum total number of subscriptions to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of subscriptions to return.
 #' Ignored, with `page_token`, when `subscription_ids` is supplied: every
 #' subscription found is returned.
 #' @param page_token Optional page token at which to start.
@@ -40,7 +41,7 @@ list_subscriptions <- function(channel_id = NULL,
                                for_channel_ids = NULL,
                                part = c("snippet", "contentDetails"),
                                order = "relevance",
-                               max_results = 50,
+                               max_results = NULL,
                                page_token = NULL,
                                simplify = TRUE,
                                auth = if (mine || my_recent_subscribers ||
@@ -75,7 +76,7 @@ list_subscriptions <- function(channel_id = NULL,
   }
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_choice(order, c("alphabetical", "relevance", "unread"), .var.name = "order")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(page_token)) {

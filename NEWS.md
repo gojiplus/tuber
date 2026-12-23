@@ -1,4 +1,4 @@
-# tuber (development version)
+# tuber 4.0.0
 
 ## New features
 
@@ -7,6 +7,14 @@
   respects the configured local Data API quota.
 
 ## Breaking changes
+
+* Search and paginated lists now return one page of YouTube's default
+  size. Set `max_results` to request a specific total across pages.
+  Comment threads retain YouTube's order.
+* `yt_search("cats")` now includes videos, channels and playlists with no
+  language preference. Mixed searches return `resource_type` and
+  `resource_id`. To reproduce the previous defaults and get `video_id`,
+  use `yt_search("cats", type = "video", relevance_language = "en", max_results = 50)`.
 
 * `upload_caption()` requires `language`. It defaulted to `"en-US"`, so a
   caption track in any other language was labeled English unless the caller
@@ -28,6 +36,10 @@
   it.
 
 ## Bug fixes
+
+* Counts and indexes reject missing and fractional values before a request.
+  Previously, a quota limit just below two could reduce the quota to one,
+  and a missing search limit could reach YouTube.
 
 * Paginated reads stop with a `tuber_repeated_page_token` error before
   requesting the same page twice. Previously a repeated token could lead

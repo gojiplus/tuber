@@ -8,7 +8,7 @@ list_comments(
   comment_ids = NULL,
   parent_id = NULL,
   part = c("id", "snippet"),
-  max_results = 100,
+  max_results = NULL,
   text_format = "html",
   page_token = NULL,
   simplify = TRUE,
@@ -23,7 +23,8 @@ list_comments(
 
 \item{part}{Character vector of comment resource parts.}
 
-\item{max_results}{Maximum total number of replies to return. Ignored when
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of replies to return. Ignored when
 `comment_ids` is supplied.}
 
 \item{text_format}{Comment text format, `"html"` or `"plainText"`.}

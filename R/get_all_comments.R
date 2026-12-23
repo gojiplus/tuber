@@ -24,7 +24,7 @@ get_all_comments <- function(video_id,
                              auth = "key") {
   assert_string(video_id, min.chars = 1, .var.name = "video_id")
   if (!is.null(max_results)) {
-    assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+    assert_int(max_results, lower = 1, tol = 0)
   }
   assert_choice(auth, c("key", "token"), .var.name = "auth")
 

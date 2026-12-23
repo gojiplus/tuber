@@ -8,7 +8,7 @@ get_playlist_item_ids(
   playlist_id = NULL,
   playlist_item_ids = NULL,
   video_id = NULL,
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   auth = "key"
 )
@@ -21,7 +21,8 @@ Supply exactly one of `playlist_id` or `playlist_item_ids`.}
 
 \item{video_id}{Optional video ID used to filter items in `playlist_id`.}
 
-\item{max_results}{Maximum total number of items to return. Ignored, with
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of items to return. Ignored, with
 `page_token`, when `playlist_item_ids` is supplied: every item found is returned.}
 
 \item{page_token}{Optional page token at which to start.}

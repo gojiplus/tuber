@@ -8,7 +8,7 @@ list_live_chat_messages(
   live_chat_id,
   part = "snippet,authorDetails",
   language = NULL,
-  max_results = 500,
+  max_results = NULL,
   page_token = NULL,
   profile_image_size = NULL,
   simplify = TRUE
@@ -22,7 +22,8 @@ list_live_chat_messages(
 
 \item{language}{Optional language code for localized text.}
 
-\item{max_results}{Maximum total number of messages to return. YouTube
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of messages to return. YouTube
 serves live chat in pages of at least 200 messages, so when fewer than 200
 are still wanted the surplus on the last page is dropped and the returned
 `nextPageToken` continues after that page, not after the last message.}

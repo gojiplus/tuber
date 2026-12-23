@@ -28,10 +28,13 @@ collect_pages <- function(path, query, max_results, page_size, min_page_size = 1
                           page_token = NULL, max_pages = Inf, auth = "key") {
   fetch_page <- function(token, remaining) {
     query$pageToken <- token
-    query$maxResults <- max(min_page_size, min(remaining, page_size))
+    if (!is.null(remaining)) query$maxResults <- max(min_page_size, min(remaining, page_size))
     tuber_GET(path, query = query, auth = auth)
   }
   response <- fetch_page(page_token, max_results)
+  if (is.null(max_results)) {
+    return(list(response = response, api_calls = 1, has_more = !is.null(response$nextPageToken)))
+  }
   pages <- paginate_api_request(
     response,
     fetch_page,

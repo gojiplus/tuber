@@ -40,7 +40,10 @@ arguments accept one value. Functions that expose several YouTube filters
 require exactly one primary filter and report conflicting combinations before
 making a request.
 
-`max_results` limits the total number of returned items. The function may make
+By default, paginated list and search requests omit `maxResults` and
+return one page. YouTube chooses the page size. Search includes videos,
+channels and playlists without a language preference. Use `type = "video"`
+for videos alone. Explicit `max_results` limits the total number of returned items. The function may make
 several requests because YouTube caps individual response pages. Looking
 resources up by ID ignores `max_results` and returns every one found, in batches
 of 50 IDs, the most YouTube accepts per request.

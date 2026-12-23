@@ -7,7 +7,7 @@
 list_super_chat_events(
   part = "snippet",
   language = NULL,
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE
 )
@@ -17,7 +17,8 @@ list_super_chat_events(
 
 \item{language}{Optional language code for localized text.}
 
-\item{max_results}{Maximum total number of events to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of events to return.}
 
 \item{page_token}{Specific page token to retrieve. Optional.}
 

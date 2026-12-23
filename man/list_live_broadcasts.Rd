@@ -10,7 +10,7 @@ list_live_broadcasts(
   status = NULL,
   mine = FALSE,
   broadcast_type = NULL,
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE
 )
@@ -29,7 +29,8 @@ list_live_broadcasts(
 \item{broadcast_type}{Optional broadcast type: `"all"`, `"event"`, or
 `"persistent"`.}
 
-\item{max_results}{Maximum number of broadcasts to return. Ignored, with
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum number of broadcasts to return. Ignored, with
 `page_token`, when `broadcast_ids` is supplied: every broadcast found is returned.}
 
 \item{page_token}{Page token at which to start.}

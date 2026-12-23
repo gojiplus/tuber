@@ -199,6 +199,7 @@ test_that("yt_search handles get_all parameter correctly", {
       # Test with get_all = TRUE and max_pages limit
       expect_warning(
         result_all <- yt_search(
+          type = "video",
           term = "test",
           max_results = 100,
           get_all = TRUE,

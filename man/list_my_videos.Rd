@@ -4,10 +4,11 @@
 \alias{list_my_videos}
 \title{List My Videos}
 \usage{
-list_my_videos(max_results = 50, page_token = NULL, simplify = TRUE)
+list_my_videos(max_results = NULL, page_token = NULL, simplify = TRUE)
 }
 \arguments{
-\item{max_results}{Maximum total number of videos to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of videos to return.}
 
 \item{page_token}{Optional page token at which to start.}
 

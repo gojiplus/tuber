@@ -71,7 +71,7 @@ yt_get_quota_usage <- function() {
 #' yt_set_quota_limit(50000, bucket = "data")
 #' }
 yt_set_quota_limit <- function(limit, bucket = "data") {
-  assert_count(limit, positive = TRUE, .var.name = "limit")
+  assert_count(limit, positive = TRUE, tol = 0, .var.name = "limit")
   assert_choice(bucket, names(.tuber_env$quota_limit), .var.name = "bucket")
   .tuber_env$quota_limit[[bucket]] <- as.integer(limit)
   invisible(.tuber_env$quota_limit[[bucket]])

@@ -12,11 +12,11 @@ test_that("a server error partway through a list is retried", {
   }
 
   reads <- list(
-    function() yt_search("x"),
-    function() list_comments(parent_id = "c"),
-    function() list_playlists(channel_id = "c"),
-    function() list_popular_videos(),
-    function() list_comment_threads(video_id = "v")
+    function() yt_search("x", max_results = 4),
+    function() list_comments(parent_id = "c", max_results = 4),
+    function() list_playlists(channel_id = "c", max_results = 4),
+    function() list_popular_videos(max_results = 4),
+    function() list_comment_threads(video_id = "v", max_results = 4)
   )
   for (read in reads) {
     log <- local_youtube(function(query, attempt) {

@@ -40,3 +40,4 @@ _pkgdown.yml
 ^_site$
 ^\.codespellrc$
 ^lychee\.toml$
+^\.git$

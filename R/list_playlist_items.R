@@ -8,7 +8,8 @@
 #' Supply exactly one of `playlist_id` or `playlist_item_ids`.
 #' @param video_id Optional video ID used to filter items in `playlist_id`.
 #' @param part Character vector of playlist-item resource parts.
-#' @param max_results Maximum total number of items to return. Ignored, with
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of items to return. Ignored, with
 #' `page_token`, when `playlist_item_ids` is supplied: every item found is returned.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw API
@@ -30,12 +31,12 @@ list_playlist_items <- function(playlist_id = NULL,
                                 playlist_item_ids = NULL,
                                 video_id = NULL,
                                 part = c("contentDetails", "snippet", "status"),
-                                max_results = 50,
+                                max_results = NULL,
                                 page_token = NULL,
                                 simplify = TRUE,
                                 auth = "key") {
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(playlist_id)) {

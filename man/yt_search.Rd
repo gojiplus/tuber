@@ -6,11 +6,11 @@
 \usage{
 yt_search(
   term = NULL,
-  max_results = 50,
+  max_results = NULL,
   channel_id = NULL,
   channel_type = NULL,
-  type = "video",
-  order = "relevance",
+  type = NULL,
+  order = NULL,
   event_type = NULL,
   location = NULL,
   location_radius = NULL,
@@ -22,7 +22,7 @@ yt_search(
   video_license = "any",
   video_syndicated = "any",
   region_code = NULL,
-  relevance_language = "en",
+  relevance_language = NULL,
   video_type = "any",
   simplify = TRUE,
   get_all = TRUE,
@@ -45,8 +45,9 @@ Similarly, to search for videos matching either "boating" or "sailing"
 but not "fishing",
 set the q parameter value to boating|sailing -fishing"}
 
-\item{max_results}{Maximum number of items that should be returned in total.
-Integer. Optional. Can be between 1 and 500. Default is 50. If
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum number of items that should be returned in total.
+Integer. Optional. Can be between 1 and 500. Omit for a single page. If
 \code{get_all = TRUE}, multiple API calls are made until this many
 results are collected (subject to YouTube limits). Requesting a large number
 of results will consume more API quota. Search results are
@@ -59,8 +60,8 @@ channel; Optional.}
 \item{channel_type}{Character. Optional. Takes one of two values:
 \code{'any', 'show'}. Default is \code{'any'}}
 
-\item{type}{Character. Optional. Takes one of three values:
-\code{'video', 'channel', 'playlist'}. Default is \code{'video'}.}
+\item{type}{Restrict results to `"video"`, `"channel"` or `"playlist"`.
+Omit to search all three types.}
 
 \item{order}{Character. Sort order. One of \code{'date', 'rating',
 'relevance', 'title', 'videoCount', 'viewCount'}.}
@@ -104,15 +105,8 @@ license), \code{'youtube'} (return videos with standard YouTube license).}
 
 \item{region_code}{Character. Optional. An ISO 3166-1 alpha-2 country code.}
 
-\item{relevance_language}{Character. Default is \code{"en"}. This default
-is tuber's choice: YouTube itself applies no language preference, so pass
-\code{NULL} to search without one. The relevance_language
-argument instructs the API to return search results that are most relevant to
-the specified language. The parameter value is typically an ISO 639-1
-two-letter language code. However, you should use the values zh-Hans for
-simplified Chinese and zh-Hant for traditional Chinese. Please note that
-results in other languages will still be returned if they are highly relevant
-to the search query term.}
+\item{relevance_language}{Optional language preference such as `"en"`.
+By default, no language preference is sent.}
 
 \item{video_type}{Character. Optional. Takes one of three values:
 \code{'any'} (return all videos; Default), \code{'episode'}
@@ -122,9 +116,8 @@ to the search query term.}
 Default is \code{TRUE}.
 If \code{FALSE}, it returns the search-list response as a list.}
 
-\item{get_all}{get all results, iterating through all the results
-pages. Default is \code{TRUE}.
-Result is a \code{data.frame}. Optional.}
+\item{get_all}{Follow page tokens to reach an explicit `max_results`.
+With no limit, the function always returns one page.}
 
 \item{page_token}{specific page in the result set that should be
 returned, optional}
@@ -136,10 +129,11 @@ usage.}
 \item{auth}{Authentication method: `"token"` or `"key"`.}
 }
 \value{
-When `simplify = TRUE`, a data frame with a resource ID column and
-snake-case metadata columns. Otherwise, a raw search-list response.
+When `simplify = TRUE`, a data frame with `resource_type` and
+`resource_id` for mixed searches. An explicit type gives `video_id`,
+`channel_id` or `playlist_id` instead. Otherwise, a raw search-list response.
 YouTube can return the same item on more than one page, so a search past 50
-results may repeat some. To keep the first row for each video, use
+results may repeat some. To keep the first row for each video when `type = "video"`, use
 `dplyr::distinct(results, video_id, .keep_all = TRUE)`.
 The returned data.frame also has the following attributes:
 \code{total_results}: The total number of results reported by the API
@@ -147,8 +141,7 @@ The returned data.frame also has the following attributes:
 \code{api_limit_reached}: Whether the YouTube API result limit was reached
 }
 \description{
-Search for videos, channels and playlists. (By default, the function
-searches for videos.)
+Search videos, channels and playlists in YouTube's relevance order.
 }
 \examples{
 \dontrun{

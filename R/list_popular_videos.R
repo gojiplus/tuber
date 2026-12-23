@@ -7,7 +7,8 @@
 #'
 #' @param region_code Optional ISO 3166-1 alpha-2 content-region code.
 #' @param category_id Optional video-category ID.
-#' @param max_results Maximum total number of videos to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of videos to return.
 #' @param part Character vector of video resource parts.
 #' @param language Optional language code for localized text.
 #' @param page_token Optional page token at which to start.
@@ -25,13 +26,13 @@
 #' }
 list_popular_videos <- function(region_code = NULL,
                                 category_id = NULL,
-                                max_results = 50,
+                                max_results = NULL,
                                 part = c("snippet", "statistics"),
                                 language = NULL,
                                 page_token = NULL,
                                 simplify = TRUE,
                                 auth = "key") {
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")

@@ -24,7 +24,7 @@ get_video_stats <- function(video_ids,
                             auth = "key") {
   assert_character(video_ids, any.missing = FALSE, min.len = 1, .var.name = "video_ids")
   assert_flag(include_content_details, .var.name = "include_content_details")
-  assert_integerish(batch_size, len = 1, lower = 1, upper = 50, .var.name = "batch_size")
+  assert_int(batch_size, lower = 1, upper = 50, tol = 0)
   assert_choice(auth, c("token", "key"), .var.name = "auth")
 
   part <- if (include_content_details) {

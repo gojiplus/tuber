@@ -4,7 +4,8 @@
 #' This endpoint requires OAuth 2.0 authentication and the channel must have memberships enabled.
 #'
 #' @param part Parts to retrieve. Valid values are "snippet". Default is "snippet".
-#' @param max_results Maximum total number of members to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of members to return.
 #' @param page_token Specific page token to retrieve. Optional.
 #' @param mode Member stream, `"all_current"` or `"updates"`.
 #' @param has_access_to_level Filter by a specific membership level ID. Optional.
@@ -23,7 +24,7 @@
 #' members <- list_channel_members()
 #' }
 list_channel_members <- function(part = "snippet",
-                                 max_results = 50,
+                                 max_results = NULL,
                                  page_token = NULL,
                                  mode = "all_current",
                                  has_access_to_level = NULL,
@@ -31,7 +32,7 @@ list_channel_members <- function(part = "snippet",
                                  simplify = TRUE) {
   # Validation
   assert_character(part, min.len = 1, min.chars = 1, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_choice(mode, c("all_current", "updates"), .var.name = "mode")
   assert_flag(simplify, .var.name = "simplify")
 

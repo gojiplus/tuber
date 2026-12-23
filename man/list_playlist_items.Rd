@@ -9,7 +9,7 @@ list_playlist_items(
   playlist_item_ids = NULL,
   video_id = NULL,
   part = c("contentDetails", "snippet", "status"),
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE,
   auth = "key"
@@ -25,7 +25,8 @@ Supply exactly one of `playlist_id` or `playlist_item_ids`.}
 
 \item{part}{Character vector of playlist-item resource parts.}
 
-\item{max_results}{Maximum total number of items to return. Ignored, with
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of items to return. Ignored, with
 `page_token`, when `playlist_item_ids` is supplied: every item found is returned.}
 
 \item{page_token}{Optional page token at which to start.}

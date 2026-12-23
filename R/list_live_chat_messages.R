@@ -12,7 +12,8 @@
 #' @param part Character. Parts to retrieve. Valid values are "snippet", "authorDetails". Default is
 #' "snippet,authorDetails".
 #' @param language Optional language code for localized text.
-#' @param max_results Maximum total number of messages to return. YouTube
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of messages to return. YouTube
 #' serves live chat in pages of at least 200 messages, so when fewer than 200
 #' are still wanted the surplus on the last page is dropped and the returned
 #' `nextPageToken` continues after that page, not after the last message.
@@ -34,14 +35,14 @@
 list_live_chat_messages <- function(live_chat_id,
                                     part = "snippet,authorDetails",
                                     language = NULL,
-                                    max_results = 500,
+                                    max_results = NULL,
                                     page_token = NULL,
                                     profile_image_size = NULL,
                                     simplify = TRUE) {
   # Validation
   assert_character(live_chat_id, len = 1, min.chars = 1, .var.name = "live_chat_id")
   assert_character(part, min.len = 1, min.chars = 1, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
 
   query <- list(
@@ -54,9 +55,9 @@ list_live_chat_messages <- function(live_chat_id,
     query$hl <- language
   }
   if (!is.null(profile_image_size)) {
-    assert_integerish(
+    assert_int(
       profile_image_size,
-      len = 1,
+      tol = 0,
       lower = 16,
       upper = 720,
       .var.name = "profile_image_size"

@@ -165,7 +165,7 @@ download_caption(tracks$caption_id[[1]], format = "srt", as_raw = FALSE)
 #### Search Videos
 
 ```{r searchvids}
-res <- yt_search("R programming", auth = "key")
+res <- yt_search("R programming", type = "video", auth = "key")
 res[, c("video_id", "published_at", "title")]
 ```
 
@@ -191,7 +191,7 @@ channel <- get_channel_details(
 )
 channel$channel_id
 
-# Every upload is on the channel's uploads playlist. max_results defaults to 50.
+# Every upload is on the channel's uploads playlist. By default, YouTube returns one page.
 vids <- list_playlist_items(
   playlist_id = channel$uploads_playlist,
   max_results = 1000

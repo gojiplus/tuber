@@ -7,7 +7,7 @@
 list_channel_activities(
   channel_id,
   part = c("snippet", "contentDetails"),
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   published_after = NULL,
   published_before = NULL,
@@ -21,7 +21,8 @@ list_channel_activities(
 
 \item{part}{Character vector of activity resource parts.}
 
-\item{max_results}{Maximum total number of activities to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of activities to return.}
 
 \item{page_token}{Optional page token at which to start.}
 

@@ -1,7 +1,6 @@
 #' Search YouTube
 #'
-#' Search for videos, channels and playlists. (By default, the function
-#' searches for videos.)
+#' Search videos, channels and playlists in YouTube's relevance order.
 #'
 #' @param term Character. Search term; required; no default
 #' For using Boolean operators, see the API documentation.
@@ -15,8 +14,9 @@
 #' Similarly, to search for videos matching either "boating" or "sailing"
 #' but not "fishing",
 #' set the q parameter value to boating|sailing -fishing"
-#' @param max_results Maximum number of items that should be returned in total.
-#' Integer. Optional. Can be between 1 and 500. Default is 50. If
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum number of items that should be returned in total.
+#' Integer. Optional. Can be between 1 and 500. Omit for a single page. If
 #' \code{get_all = TRUE}, multiple API calls are made until this many
 #' results are collected (subject to YouTube limits). Requesting a large number
 #' of results will consume more API quota. Search results are
@@ -37,17 +37,10 @@
 #' instance "1970-01-01T00:00:00Z" or "1970-01-01T05:30:00+05:30".
 #' @param published_before Character. Optional. An RFC 3339 date-time, in the
 #' same format as \code{published_after}.
-#' @param relevance_language Character. Default is \code{"en"}. This default
-#' is tuber's choice: YouTube itself applies no language preference, so pass
-#' \code{NULL} to search without one. The relevance_language
-#' argument instructs the API to return search results that are most relevant to
-#' the specified language. The parameter value is typically an ISO 639-1
-#' two-letter language code. However, you should use the values zh-Hans for
-#' simplified Chinese and zh-Hant for traditional Chinese. Please note that
-#' results in other languages will still be returned if they are highly relevant
-#' to the search query term.
-#' @param type Character. Optional. Takes one of three values:
-#' \code{'video', 'channel', 'playlist'}. Default is \code{'video'}.
+#' @param relevance_language Optional language preference such as `"en"`.
+#'   By default, no language preference is sent.
+#' @param type Restrict results to `"video"`, `"channel"` or `"playlist"`.
+#'   Omit to search all three types.
 #' @param order Character. Sort order. One of \code{'date', 'rating',
 #' 'relevance', 'title', 'videoCount', 'viewCount'}.
 #' @param video_caption Character. Optional. Takes one of three values:
@@ -75,18 +68,18 @@
 #' If \code{FALSE}, it returns the search-list response as a list.
 #' @param page_token specific page in the result set that should be
 #' returned, optional
-#' @param get_all get all results, iterating through all the results
-#' pages. Default is \code{TRUE}.
-#' Result is a \code{data.frame}. Optional.
+#' @param get_all Follow page tokens to reach an explicit `max_results`.
+#'   With no limit, the function always returns one page.
 #' @param max_pages Maximum number of pages to retrieve when get_all is TRUE.
 #' Default is Inf (no page limit). Setting a lower value can reduce API quota
 #' usage.
 #' @param auth Authentication method: `"token"` or `"key"`.
 #'
-#' @return When `simplify = TRUE`, a data frame with a resource ID column and
-#' snake-case metadata columns. Otherwise, a raw search-list response.
+#' @return When `simplify = TRUE`, a data frame with `resource_type` and
+#' `resource_id` for mixed searches. An explicit type gives `video_id`,
+#' `channel_id` or `playlist_id` instead. Otherwise, a raw search-list response.
 #' YouTube can return the same item on more than one page, so a search past 50
-#' results may repeat some. To keep the first row for each video, use
+#' results may repeat some. To keep the first row for each video when `type = "video"`, use
 #' `dplyr::distinct(results, video_id, .keep_all = TRUE)`.
 #' The returned data.frame also has the following attributes:
 #' \code{total_results}: The total number of results reported by the API
@@ -120,33 +113,34 @@
 #' attr(results, "actual_results") # Number actually returned
 #' attr(results, "api_limit_reached") # Whether API limit was reached
 #' }
-yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
-                      channel_type = NULL, type = "video", order = "relevance",
+yt_search <- function(term = NULL, max_results = NULL, channel_id = NULL,
+                      channel_type = NULL, type = NULL, order = NULL,
                       event_type = NULL,
                       location = NULL, location_radius = NULL,
                       published_after = NULL, published_before = NULL,
                       video_definition = "any", video_duration = "any",
                       video_caption = "any",
                       video_license = "any", video_syndicated = "any",
-                      region_code = NULL, relevance_language = "en",
+                      region_code = NULL, relevance_language = NULL,
                       video_type = "any", simplify = TRUE, get_all = TRUE,
                       page_token = NULL, max_pages = Inf, auth = "key") {
-  # Modern validation using checkmate
   assert_string(term, min.chars = 1, .var.name = "term")
-  assert_integerish(max_results, len = 1, lower = 1, upper = 500, .var.name = "max_results")
-  assert_choice(type, c("video", "channel", "playlist"), .var.name = "type")
+  assert_int(max_results, null.ok = TRUE, lower = 1, upper = 500, tol = 0)
+  assert_choice(type, c("video", "channel", "playlist"), null.ok = TRUE)
   assert_choice(
     order,
     c("date", "rating", "relevance", "title", "videoCount", "viewCount"),
-    .var.name = "order"
+    null.ok = TRUE
   )
   assert_logical(simplify, len = 1, .var.name = "simplify")
   assert_logical(get_all, len = 1, .var.name = "get_all")
-  assert_numeric(max_pages, len = 1, lower = 1, .var.name = "max_pages")
+  if (!identical(max_pages, Inf)) assert_int(max_pages, lower = 1, tol = 0)
   assert_choice(auth, c("token", "key"), .var.name = "auth")
 
-  # Validate video-specific parameters only when type is "video"
-  if (type == "video") {
+  video_filters <- list(
+    video_license, video_syndicated, video_type, video_definition, video_duration, video_caption
+  )
+  if (identical(type, "video")) {
     assert_choice(video_license, c("any", "creativeCommon", "youtube"), .var.name = "video_license")
     assert_choice(video_syndicated, c("any", "true"), .var.name = "video_syndicated")
     assert_choice(video_type, c("any", "episode", "movie"), .var.name = "video_type")
@@ -154,7 +148,9 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
     assert_choice(video_duration, c("any", "long", "medium", "short"), .var.name = "video_duration")
     assert_choice(video_caption, c("any", "closedCaption", "none"), .var.name = "video_caption")
   } else {
-    # Set these to NULL if type is not "video" to avoid sending them in the API call
+    if (!all(vapply(video_filters, identical, logical(1), "any"))) {
+      abort('Video filters require `type = "video"`.', class = "tuber_conflicting_parameters")
+    }
     video_caption <- video_license <- video_definition <- video_duration <-
       video_type <- video_syndicated <- NULL
   }
@@ -181,7 +177,7 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
     location = !is.null(location),
     location_radius = !is.null(location_radius)
   )
-  if (type != "video" && any(video_only)) {
+  if (!identical(type, "video") && any(video_only)) {
     abort(
       paste0(
         "`", paste(names(video_only)[video_only], collapse = "`, `"),
@@ -219,6 +215,7 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
 
   # Helper function to process search results
   process_results <- function(res_items, item_type) {
+    id_fields <- c(videoId = "video", channelId = "channel", playlistId = "playlist")
     if (length(res_items) == 0) {
       result <- data.frame(
         resource_id = character(),
@@ -231,18 +228,21 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
         thumbnail_url = character(),
         stringsAsFactors = FALSE
       )
-      names(result)[1] <- paste0(item_type, "_id")
+      if (is.null(item_type)) {
+        result <- data.frame(resource_type = character(), result)
+      } else if (item_type == "channel") {
+        result$channel_id <- NULL
+        names(result)[1] <- "channel_id"
+      } else {
+        names(result)[1] <- paste0(item_type, "_id")
+      }
       return(result)
     }
 
     bind_rows(lapply(res_items, function(item) {
-      resource_id <- switch(item_type,
-        video = item$id$videoId,
-        channel = item$id$channelId,
-        playlist = item$id$playlistId
-      )
-      if (is.null(resource_id)) return(NULL)
-
+      field <- intersect(names(id_fields), names(item$id))
+      if (!length(field)) return(NULL)
+      resource_id <- item$id[[field[1]]]
       row <- data.frame(
         published_at = item$snippet$publishedAt %||% NA_character_,
         title = item$snippet$title %||% NA_character_,
@@ -255,6 +255,9 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
           item$snippet$thumbnails$default$url %||% NA_character_,
         stringsAsFactors = FALSE
       )
+      if (is.null(item_type)) {
+        return(data.frame(resource_type = unname(id_fields[field[1]]), resource_id, row))
+      }
       id_name <- paste0(item_type, "_id")
       row[[id_name]] <- resource_id
       row[, c(id_name, setdiff(names(row), id_name)), drop = FALSE]
@@ -272,7 +275,7 @@ yt_search <- function(term = NULL, max_results = 50, channel_id = NULL,
   )
   response <- collected$response
 
-  if (get_all && collected$has_more && collected$api_calls >= max_pages &&
+  if (!is.null(max_results) && get_all && collected$has_more && collected$api_calls >= max_pages &&
         length(response$items) < max_results) {
     warning(sprintf(
       paste0(

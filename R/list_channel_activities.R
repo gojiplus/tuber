@@ -2,7 +2,8 @@
 #'
 #' @param channel_id Channel ID.
 #' @param part Character vector of activity resource parts.
-#' @param max_results Maximum total number of activities to return.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of activities to return.
 #' @param page_token Optional page token at which to start.
 #' @param published_after Optional RFC 3339 lower timestamp bound.
 #' @param published_before Optional RFC 3339 upper timestamp bound.
@@ -21,7 +22,7 @@
 #' }
 list_channel_activities <- function(channel_id,
                                     part = c("snippet", "contentDetails"),
-                                    max_results = 50,
+                                    max_results = NULL,
                                     page_token = NULL,
                                     published_after = NULL,
                                     published_before = NULL,
@@ -30,7 +31,7 @@ list_channel_activities <- function(channel_id,
                                     auth = "key") {
   assert_string(channel_id, min.chars = 1, .var.name = "channel_id")
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(page_token)) {

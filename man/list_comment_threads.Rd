@@ -10,7 +10,7 @@ list_comment_threads(
   all_threads_for_channel_id = NULL,
   part = c("id", "snippet"),
   text_format = "html",
-  max_results = 100,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE,
   auth = "key"
@@ -28,7 +28,8 @@ related to that channel.}
 
 \item{text_format}{Comment text format, `"html"` or `"plainText"`.}
 
-\item{max_results}{Maximum total number of threads to return. Ignored, with
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of threads to return. Ignored, with
 `page_token`, when `thread_ids` is supplied: every thread found is returned.}
 
 \item{page_token}{Optional page token at which to start.}

@@ -40,7 +40,7 @@ get_channel_details <- function(channel_ids = NULL,
   assert_flag(mine, .var.name = "mine")
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_flag(simplify, .var.name = "simplify")
-  assert_integerish(batch_size, len = 1, lower = 1, upper = 50, .var.name = "batch_size")
+  assert_int(batch_size, lower = 1, upper = 50, tol = 0)
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(channel_ids)) {
     assert_character(

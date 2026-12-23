@@ -6,7 +6,8 @@
 #' @param playlist_ids Optional character vector of playlist IDs.
 #' @param mine If `TRUE`, retrieve playlists owned by the authenticated user.
 #' @param part Character vector of playlist resource parts.
-#' @param max_results Maximum total number of playlists to return. Ignored, with
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of playlists to return. Ignored, with
 #' `page_token`, when `playlist_ids` is supplied: every playlist found is returned.
 #' @param language Optional language code for localized text.
 #' @param page_token Optional page token at which to start.
@@ -29,7 +30,7 @@ list_playlists <- function(channel_id = NULL,
                            playlist_ids = NULL,
                            mine = FALSE,
                            part = c("snippet", "contentDetails", "status"),
-                           max_results = 50,
+                           max_results = NULL,
                            language = NULL,
                            page_token = NULL,
                            simplify = TRUE,
@@ -48,7 +49,7 @@ list_playlists <- function(channel_id = NULL,
   }
   assert_flag(mine, .var.name = "mine")
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(language)) {

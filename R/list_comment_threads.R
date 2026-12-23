@@ -8,7 +8,8 @@
 #' related to that channel.
 #' @param part Character vector of comment-thread resource parts.
 #' @param text_format Comment text format, `"html"` or `"plainText"`.
-#' @param max_results Maximum total number of threads to return. Ignored, with
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of threads to return. Ignored, with
 #' `page_token`, when `thread_ids` is supplied: every thread found is returned.
 #' @param page_token Optional page token at which to start.
 #' @param simplify If `TRUE`, return one row per top-level comment; otherwise
@@ -28,7 +29,7 @@ list_comment_threads <- function(video_id = NULL,
                                  all_threads_for_channel_id = NULL,
                                  part = c("id", "snippet"),
                                  text_format = "html",
-                                 max_results = 100,
+                                 max_results = NULL,
                                  page_token = NULL,
                                  simplify = TRUE,
                                  auth = "key") {
@@ -53,7 +54,7 @@ list_comment_threads <- function(video_id = NULL,
   }
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
   assert_choice(text_format, c("html", "plainText"), .var.name = "text_format")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
   if (!is.null(page_token)) {
@@ -87,7 +88,7 @@ list_comment_threads <- function(video_id = NULL,
     collect_by_ids("commentThreads", query, thread_ids, auth = auth)
   }
 
-  result <- list_result(collected, simplify, "list_comment_threads", function(item) {
+  list_result(collected, simplify, "list_comment_threads", function(item) {
     top_level <- item$snippet$topLevelComment %||% list()
     row <- build_comment_row(
       top_level$snippet %||% list(),
@@ -99,5 +100,4 @@ list_comment_threads <- function(video_id = NULL,
     row$can_reply <- item$snippet$canReply %||% NA
     row
   })
-  if (simplify) result[order(result$published_at), , drop = FALSE] else result
 }

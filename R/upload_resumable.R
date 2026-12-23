@@ -111,7 +111,7 @@ validate_upload <- function(file, chunk_size, max_tries, call = rlang::caller_en
     len = 1, lower = 1, finite = TRUE,
     .var.name = "chunk_size"
   )
-  assert_count(max_tries, positive = TRUE, .var.name = "max_tries")
+  assert_count(max_tries, positive = TRUE, tol = 0, .var.name = "max_tries")
 
   if (chunk_size %% upload_chunk_unit != 0) {
     abort(

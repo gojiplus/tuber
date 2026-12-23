@@ -6,7 +6,7 @@
 \usage{
 list_channel_videos(
   channel_id,
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   simplify = TRUE,
   auth = "key"
@@ -15,7 +15,8 @@ list_channel_videos(
 \arguments{
 \item{channel_id}{String. ID of the channel. Required.}
 
-\item{max_results}{Maximum total number of videos returned.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of videos returned.}
 
 \item{page_token}{Specific page in the result set that should be returned.
 Optional.}

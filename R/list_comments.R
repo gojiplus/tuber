@@ -6,7 +6,8 @@
 #' @param parent_id Optional parent-comment ID. Supply exactly one of
 #' `comment_ids` or `parent_id`.
 #' @param part Character vector of comment resource parts.
-#' @param max_results Maximum total number of replies to return. Ignored when
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of replies to return. Ignored when
 #' `comment_ids` is supplied.
 #' @param text_format Comment text format, `"html"` or `"plainText"`.
 #' @param page_token Optional page token at which to start.
@@ -26,7 +27,7 @@
 list_comments <- function(comment_ids = NULL,
                           parent_id = NULL,
                           part = c("id", "snippet"),
-                          max_results = 100,
+                          max_results = NULL,
                           text_format = "html",
                           page_token = NULL,
                           simplify = TRUE,
@@ -44,7 +45,7 @@ list_comments <- function(comment_ids = NULL,
     assert_string(parent_id, min.chars = 1, .var.name = "parent_id")
   }
   assert_character(part, min.len = 1, any.missing = FALSE, .var.name = "part")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_choice(text_format, c("html", "plainText"), .var.name = "text_format")
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")

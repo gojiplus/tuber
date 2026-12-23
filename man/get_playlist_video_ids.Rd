@@ -6,7 +6,7 @@
 \usage{
 get_playlist_video_ids(
   playlist_id,
-  max_results = 50,
+  max_results = NULL,
   page_token = NULL,
   auth = "key"
 )
@@ -14,7 +14,8 @@ get_playlist_video_ids(
 \arguments{
 \item{playlist_id}{Playlist ID.}
 
-\item{max_results}{Maximum total number of video IDs to return.}
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+Maximum total number of video IDs to return.}
 
 \item{page_token}{Optional page token at which to start.}
 

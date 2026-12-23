@@ -3,7 +3,8 @@
 #' Retrieves items from a channel's uploads playlist.
 #'
 #' @param channel_id String. ID of the channel. Required.
-#' @param max_results Maximum total number of videos returned.
+#' @param max_results With `NULL`, read one page at YouTube's default size.
+#'   Maximum total number of videos returned.
 #' @param page_token  Specific page in the result set that should be returned.
 #' Optional.
 #' @param simplify If `TRUE`, return a data frame; otherwise return the raw
@@ -26,13 +27,13 @@
 #' list_channel_videos(channel_id = "UCXOKEdfOFxsHO_-Su3K8SHg", max_results = 10)
 #' }
 list_channel_videos <- function(channel_id,
-                                max_results = 50,
+                                max_results = NULL,
                                 page_token = NULL,
                                 simplify = TRUE,
                                 auth = "key") {
   # Modern validation using checkmate
   assert_character(channel_id, len = 1, min.chars = 1, .var.name = "channel_id")
-  assert_integerish(max_results, len = 1, lower = 1, .var.name = "max_results")
+  assert_int(max_results, null.ok = TRUE, lower = 1, tol = 0)
   assert_flag(simplify, .var.name = "simplify")
   assert_choice(auth, c("key", "token"), .var.name = "auth")
 

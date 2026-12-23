@@ -9,7 +9,7 @@ list_playlists(
   playlist_ids = NULL,
   mine = FALSE,
   part = c("snippet", "contentDetails", "status"),
-  max_results = 50,
+  max_results = NULL,
   language = NULL,
   page_token = NULL,
   simplify = TRUE,
@@ -25,7 +25,8 @@ list_playlists(
 
 \item{part}{Character vector of playlist resource parts.}
 
-\item{max_results}{Maximum total number of playlists to return. Ignored, with
+\item{max_results}{With `NULL`, read one page at YouTube's default size.
+  Maximum total number of playlists to return. Ignored, with
 `page_token`, when `playlist_ids` is supplied: every playlist found is returned.}
 
 \item{language}{Optional language code for localized text.}
