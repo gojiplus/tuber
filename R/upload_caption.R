@@ -113,25 +113,25 @@ upload_caption <- function(
     type = caption_type
   )
 
-  upload_req <- tuber_upload_file(
+  upload_response <- tuber_upload_file(
     upload_url,
     file,
     caption_type,
     chunk_size = chunk_size,
     max_tries = max_tries
   )
-  tuber_check(upload_req)
-  if (resp_status(upload_req) < 200 || resp_status(upload_req) >= 300) {
+  tuber_check(upload_response)
+  if (resp_status(upload_response) < 200 || resp_status(upload_response) >= 300) {
     abort(
       "Failed to upload caption",
-      status_code = resp_status(upload_req),
+      status_code = resp_status(upload_response),
       class = "tuber_caption_upload_failed"
     )
   }
 
-  result <- tuber_json(upload_req)
+  result <- tuber_json(upload_response)
   url <- paste0("https://www.youtube.com/watch?v=", video_id)
   if (open_url) browseURL(url)
 
-  list(request = upload_req, content = result, url = url)
+  list(request = upload_response, content = result, url = url)
 }

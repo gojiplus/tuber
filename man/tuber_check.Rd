@@ -4,10 +4,10 @@
 \alias{tuber_check}
 \title{Request Response Verification}
 \usage{
-tuber_check(req)
+tuber_check(response)
 }
 \arguments{
-\item{req}{request}
+\item{response}{An httr2 response.}
 }
 \value{
 in case of failure, a message

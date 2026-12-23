@@ -62,9 +62,9 @@ add_tuber_attributes <- function(result,
   attr(result, "tuber_parameters") <- parameters
 
   # Add any custom attributes
-  extra_attrs <- list(...)
-  for (name in names(extra_attrs)) {
-    attr(result, paste0("tuber_", name)) <- extra_attrs[[name]]
+  extra_attributes <- list(...)
+  for (name in names(extra_attributes)) {
+    attr(result, paste0("tuber_", name)) <- extra_attributes[[name]]
   }
 
   # Add class for potential S3 methods
@@ -93,15 +93,15 @@ add_tuber_attributes <- function(result,
 #' @param initial_response The response from the initial API call
 #' @param fetch_next_page_fn Function that takes a page token and the number of
 #' items still wanted, and returns the next page
-#' @param extract_items_fn Function to extract items from a response. Default: function(res)
-#' res$items
+#' @param extract_items_fn Function to extract items from a response. Default: function(response)
+#' response$items
 #' @param max_results Maximum number of items to collect. Default: Inf
 #' @param max_pages Maximum number of pages to retrieve. Default: Inf
 #' @return List with items (all collected items) and metadata
 #' @keywords internal
 paginate_api_request <- function(initial_response,
                                  fetch_next_page_fn,
-                                 extract_items_fn = function(res) res$items,
+                                 extract_items_fn = function(response) response$items,
                                  max_results = Inf,
                                  max_pages = Inf,
                                  initial_page_token = NULL) {
@@ -171,40 +171,40 @@ paginate_api_request <- function(initial_response,
 #' @keywords internal
 tuber_request <- function(path, query = list(), auth = "token",
                           prefix = "youtube/v3") {
-  req <- request("https://www.googleapis.com") |>
+  http_request <- request("https://www.googleapis.com") |>
     req_url_path_append(prefix, path)
 
   if (length(query) > 0) {
-    req <- req_url_query(req, !!!query, .multi = "explode")
+    http_request <- req_url_query(http_request, !!!query, .multi = "explode")
   }
 
-  req <- if (auth == "token") {
-    req_headers_redacted(req, Authorization = paste("Bearer", yt_access_token()))
+  http_request <- if (auth == "token") {
+    req_headers_redacted(http_request, Authorization = paste("Bearer", yt_access_token()))
   } else {
     yt_check_key()
-    req_headers_redacted(req, "x-goog-api-key" = suppressMessages(yt_get_key()))
+    req_headers_redacted(http_request, "x-goog-api-key" = suppressMessages(yt_get_key()))
   }
 
   # YouTube puts the useful part of a failure in the response body, and
   # tuber_check() translates it. httr2's own abort would discard it.
-  req |>
+  http_request |>
     req_error(is_error = function(response) FALSE) |>
     req_user_agent("tuber (https://github.com/gojiplus/tuber)")
 }
 
 #' Perform a request and check the response
 #'
-#' @param req An httr2 request
+#' @param http_request An httr2 request
 #' @return An httr2 response
 #' @keywords internal
-tuber_perform <- function(req) {
-  check_tuber_response(req_perform(req))
+tuber_perform <- function(http_request) {
+  check_tuber_response(req_perform(http_request))
 }
 
-check_tuber_response <- function(resp) {
-  handle_http_response(resp)
-  tuber_check(resp)
-  resp
+check_tuber_response <- function(response) {
+  handle_http_response(response)
+  tuber_check(response)
+  response
 }
 
 #' Parse a JSON response body, tolerating an empty one
@@ -212,14 +212,14 @@ check_tuber_response <- function(resp) {
 #' A 204 carries no body, and resp_body_json() errors rather than returning
 #' nothing.
 #'
-#' @param resp An httr2 response
+#' @param response An httr2 response
 #' @return A list, or NULL when the response has no body
 #' @keywords internal
-tuber_json <- function(resp) {
-  if (!resp_has_body(resp)) {
+tuber_json <- function(response) {
+  if (!resp_has_body(response)) {
     return(NULL)
   }
-  resp_body_json(resp)
+  resp_body_json(response)
 }
 
 #' Display tuber function metadata
@@ -246,12 +246,12 @@ tuber_info <- function(result) {
   cat("Tuber Function Metadata\n")
   cat("=======================\n")
 
-  attrs <- attributes(result)
-  tuber_attrs <- attrs[grep("^tuber_", names(attrs))]
+  result_attributes <- attributes(result)
+  metadata <- result_attributes[grep("^tuber_", names(result_attributes))]
 
-  for (name in names(tuber_attrs)) {
+  for (name in names(metadata)) {
     clean_name <- sub("^tuber_", "", name)
-    value <- tuber_attrs[[name]]
+    value <- metadata[[name]]
 
     # Format different types appropriately
     formatted_value <- if (inherits(value, "POSIXct")) {
@@ -285,19 +285,21 @@ print.tuber_result <- function(x, ...) {
   print(x, ...)
 
   # Show metadata summary
-  attrs <- attributes(x)
-  tuber_attrs <- attrs[grep("^tuber_", names(attrs))]
+  result_attributes <- attributes(x)
+  metadata <- result_attributes[grep("^tuber_", names(result_attributes))]
 
-  if (length(tuber_attrs) > 0) {
+  if (length(metadata) > 0) {
     cat("\n--- Tuber Metadata ---\n")
 
     # Show most important attributes
-    key_attrs <- c("tuber_function", "tuber_api_calls", "tuber_results_found", "tuber_timestamp")
+    key_attributes <- c(
+      "tuber_function", "tuber_api_calls", "tuber_results_found", "tuber_timestamp"
+    )
 
-    for (attr_name in key_attrs) {
-      if (attr_name %in% names(tuber_attrs)) {
-        value <- tuber_attrs[[attr_name]]
-        clean_name <- sub("^tuber_", "", attr_name)
+    for (attribute_name in key_attributes) {
+      if (attribute_name %in% names(metadata)) {
+        value <- metadata[[attribute_name]]
+        clean_name <- sub("^tuber_", "", attribute_name)
 
         formatted_value <- if (inherits(value, "POSIXct")) {
           format(value, "%Y-%m-%d %H:%M:%S")
@@ -335,10 +337,10 @@ print.tuber_result <- function(x, ...) {
   }
 
   # Preserve tuber attributes
-  attrs <- attributes(x)
-  tuber_attrs <- attrs[grep("^tuber_", names(attrs))]
-  for (name in names(tuber_attrs)) {
-    attr(result, name) <- tuber_attrs[[name]]
+  result_attributes <- attributes(x)
+  metadata <- result_attributes[grep("^tuber_", names(result_attributes))]
+  for (name in names(metadata)) {
+    attr(result, name) <- metadata[[name]]
   }
 
   class(result) <- unique(c("tuber_result", class(result)))
@@ -502,24 +504,24 @@ tuber_GET <- function(path, query, auth = "token") { # nolint: object_name_linte
   # Every read retries here and nowhere else. Writes must not: YouTube may have
   # acted on a POST whose response was lost. Each attempt spends quota.
   method <- if (grepl("^captions/", path)) "download" else "list"
-  resp <- call_api_with_retry(function() {
+  response <- call_api_with_retry(function() {
     # Built first: a missing key or token fails here, before quota is charged.
-    req <- tuber_request(path, query, auth)
+    http_request <- tuber_request(path, query, auth)
     track_quota_usage(path, method)
-    tuber_perform(req)
+    tuber_perform(http_request)
   })
 
-  res <- if (grepl("^captions/", path)) {
-    if (resp_has_body(resp)) resp_body_raw(resp) else raw(0)
+  content <- if (grepl("^captions/", path)) {
+    if (resp_has_body(response)) resp_body_raw(response) else raw(0)
   } else {
-    tuber_json(resp)
+    tuber_json(response)
   }
 
   if (!is.null(cache_key)) {
-    store_cached_response(cache_key, res)
+    store_cached_response(cache_key, content)
   }
 
-  res
+  content
 }
 
 #' Open a resumable media upload session
@@ -536,7 +538,7 @@ tuber_GET <- function(path, query, auth = "token") { # nolint: object_name_linte
 #' @return The session URL as a string
 #' @keywords internal
 tuber_upload_session <- function(path, query, metadata, file, type) {
-  resp <- tuber_request(path, query = query, prefix = "upload/youtube/v3") |>
+  response <- tuber_request(path, query = query, prefix = "upload/youtube/v3") |>
     req_method("POST") |>
     req_headers(
       "X-Upload-Content-Length" = as.character(file.size(file)),
@@ -548,16 +550,16 @@ tuber_upload_session <- function(path, query, metadata, file, type) {
     ) |>
     req_perform()
 
-  if (resp_status(resp) < 200 || resp_status(resp) >= 300) {
-    tuber_check(resp)
+  if (resp_status(response) < 200 || resp_status(response) >= 300) {
+    tuber_check(response)
     abort(
       "Failed to initiate resumable upload",
-      status_code = resp_status(resp),
+      status_code = resp_status(response),
       class = "tuber_upload_init_failed"
     )
   }
 
-  upload_url <- resp_header(resp, "location")
+  upload_url <- resp_header(response, "location")
   if (is.null(upload_url) || !nzchar(upload_url)) {
     abort(
       "YouTube did not return a resumable upload URL.",
@@ -584,11 +586,11 @@ tuber_write <- function(path, method, query, body = NULL, quota_method) {
   yt_check_token()
   track_quota_usage(path, quota_method)
 
-  req <- req_method(tuber_request(path, query, auth = "token"), method)
+  http_request <- req_method(tuber_request(path, query, auth = "token"), method)
   if (!is.null(body) && !identical(body, "")) {
-    req <- req_body_json(req, body)
+    http_request <- req_body_json(http_request, body)
   }
-  tuber_perform(req)
+  tuber_perform(http_request)
 }
 
 #'
@@ -627,8 +629,8 @@ tuber_PUT <- function(path, query, body = "") { # nolint: object_name_linter.
 #' @keywords internal
 
 tuber_DELETE <- function(path, query) { # nolint: object_name_linter.
-  resp <- tuber_write(path, "DELETE", query, NULL, "delete")
-  invisible(if (resp_has_body(resp)) resp_body_raw(resp) else raw(0))
+  response <- tuber_write(path, "DELETE", query, NULL, "delete")
+  invisible(if (resp_has_body(response)) resp_body_raw(response) else raw(0))
 }
 
 #'
@@ -637,11 +639,11 @@ tuber_DELETE <- function(path, query) { # nolint: object_name_linter.
 #' A 429 is reported as a warning before [tuber_check()] turns the response
 #' into an error, so the advice is visible even when the error is retried.
 #'
-#' @param req The HTTP response object
+#' @param response The HTTP response object
 #' @return NULL invisibly if no errors, otherwise stops with informative message
 #' @keywords internal
-handle_http_response <- function(req) {
-  status <- resp_status(req)
+handle_http_response <- function(response) {
+  status <- resp_status(response)
 
   if (is.null(status) || status < 400) {
     return(invisible(NULL))
@@ -658,18 +660,18 @@ handle_http_response <- function(req) {
 
 #' Request Response Verification
 #'
-#' @param  req request
+#' @param response An httr2 response.
 #' @return in case of failure, a message
 #' @keywords internal
 
-tuber_check <- function(req) {
-  status <- resp_status(req)
+tuber_check <- function(response) {
+  status <- resp_status(response)
   if (status < 400) return(invisible(NULL))
 
   # Google's standard error body is {"error": {"message", "errors": [{"reason"}]}},
   # but OAuth failures, proxies and gateways send other shapes, so nothing
   # about the structure is assumed.
-  body <- tryCatch(resp_body_string(req), error = function(e) "")
+  body <- tryCatch(resp_body_string(response), error = function(e) "")
   parsed <- tryCatch(fromJSON(body, simplifyVector = FALSE), error = function(e) NULL)
   error <- if (is.list(parsed) && is.list(parsed$error)) parsed$error else list()
 

@@ -4,10 +4,10 @@
 \alias{tuber_perform}
 \title{Perform a request and check the response}
 \usage{
-tuber_perform(req)
+tuber_perform(http_request)
 }
 \arguments{
-\item{req}{An httr2 request}
+\item{http_request}{An httr2 request}
 }
 \value{
 An httr2 response

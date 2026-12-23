@@ -7,7 +7,7 @@
 paginate_api_request(
   initial_response,
   fetch_next_page_fn,
-  extract_items_fn = function(res) res$items,
+  extract_items_fn = function(response) response$items,
   max_results = Inf,
   max_pages = Inf,
   initial_page_token = NULL
@@ -19,8 +19,8 @@ paginate_api_request(
 \item{fetch_next_page_fn}{Function that takes a page token and the number of
 items still wanted, and returns the next page}
 
-\item{extract_items_fn}{Function to extract items from a response. Default: function(res)
-res$items}
+\item{extract_items_fn}{Function to extract items from a response. Default: function(response)
+response$items}
 
 \item{max_results}{Maximum number of items to collect. Default: Inf}
 

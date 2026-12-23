@@ -4,10 +4,10 @@
 \alias{handle_http_response}
 \title{Warn when YouTube is rate limiting}
 \usage{
-handle_http_response(req)
+handle_http_response(response)
 }
 \arguments{
-\item{req}{The HTTP response object}
+\item{response}{The HTTP response object}
 }
 \value{
 NULL invisibly if no errors, otherwise stops with informative message

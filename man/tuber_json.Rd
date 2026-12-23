@@ -4,10 +4,10 @@
 \alias{tuber_json}
 \title{Parse a JSON response body, tolerating an empty one}
 \usage{
-tuber_json(resp)
+tuber_json(response)
 }
 \arguments{
-\item{resp}{An httr2 response}
+\item{response}{An httr2 response}
 }
 \value{
 A list, or NULL when the response has no body

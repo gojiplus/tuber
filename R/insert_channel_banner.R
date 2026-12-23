@@ -57,7 +57,7 @@ insert_channel_banner <- function(file, on_behalf_of_content_owner = NULL) {
     query$onBehalfOfContentOwner <- on_behalf_of_content_owner
   }
 
-  req <- tuber_request(
+  http_request <- tuber_request(
     "channelBanners/insert",
     query = query,
     prefix = "upload/youtube/v3"
@@ -65,6 +65,6 @@ insert_channel_banner <- function(file, on_behalf_of_content_owner = NULL) {
     req_method("POST") |>
     req_body_file(file, type = guess_type(file, empty = "application/octet-stream"))
 
-  resp <- tuber_perform(req)
-  list(request = resp, content = tuber_json(resp))
+  response <- tuber_perform(http_request)
+  list(request = response, content = tuber_json(response))
 }

@@ -82,12 +82,12 @@ upload_status_request <- function(upload_url, total) {
 #' `Range: bytes=0-999` means the first 1000 bytes arrived, so the next chunk
 #' starts at byte 1000. No `Range` header means nothing arrived.
 #'
-#' @param resp An httr2 response.
+#' @param response An httr2 response.
 #' @return The next byte offset.
 #' @keywords internal
 #' @noRd
-resumed_offset <- function(resp) {
-  range <- resp_header(resp, "range")
+resumed_offset <- function(response) {
+  range <- resp_header(response, "range")
   if (is.null(range) || !nzchar(range)) {
     return(0)
   }
@@ -178,7 +178,7 @@ tuber_upload_file <- function(upload_url, file, type,
     # An NA offset means we no longer know how much YouTube has, so the next
     # request asks instead of guessing.
     asking <- is.na(offset)
-    resp <- tryCatch(
+    response <- tryCatch(
       if (asking) {
         upload_status_request(upload_url, total)
       } else {
@@ -187,8 +187,8 @@ tuber_upload_file <- function(upload_url, file, type,
       httr2_failure = function(cnd) cnd
     )
 
-    interrupted <- inherits(resp, "condition")
-    status <- if (interrupted) NA_integer_ else resp_status(resp)
+    interrupted <- inherits(response, "condition")
+    status <- if (interrupted) NA_integer_ else resp_status(response)
 
     if (!interrupted) {
       if (status %in% c(404L, 410L)) {
@@ -202,13 +202,13 @@ tuber_upload_file <- function(upload_url, file, type,
         )
       }
       if (status != 308L && status < 500L) {
-        return(resp)
+        return(response)
       }
     }
 
     # 308 is the only reply that says where the server actually is.
     resumed <- if (!interrupted && status == 308L) {
-      resumed_offset(resp)
+      resumed_offset(response)
     } else {
       NA_real_
     }
@@ -238,7 +238,7 @@ tuber_upload_file <- function(upload_url, file, type,
       if (interrupted) {
         abort(
           msg,
-          parent = resp,
+          parent = response,
           bytes_sent = confirmed, bytes_total = total,
           class = "tuber_upload_interrupted"
         )

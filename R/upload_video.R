@@ -157,7 +157,7 @@ upload_video <- function(
     type = video_type
   )
 
-  upload_req <- tuber_upload_file(
+  upload_response <- tuber_upload_file(
     upload_url,
     file,
     video_type,
@@ -165,23 +165,23 @@ upload_video <- function(
     max_tries = max_tries
   )
 
-  if (resp_status(upload_req) < 200 || resp_status(upload_req) >= 300) {
-    tuber_check(upload_req)
+  if (resp_status(upload_response) < 200 || resp_status(upload_response) >= 300) {
+    tuber_check(upload_response)
     abort("Failed to upload video",
-      status_code = resp_status(upload_req),
+      status_code = resp_status(upload_response),
       class = "tuber_video_upload_failed"
     )
   }
 
-  res <- tuber_json(upload_req)
-  url <- paste0("https://www.youtube.com/watch?v=", res$id)
+  video <- tuber_json(upload_response)
+  url <- paste0("https://www.youtube.com/watch?v=", video$id)
 
   if (open_url) {
     browseURL(url)
   }
 
   list(
-    request = upload_req, content = res,
+    request = upload_response, content = video,
     url = url
   )
 }

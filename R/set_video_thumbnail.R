@@ -41,7 +41,7 @@ set_video_thumbnail <- function(video_id, file) {
   yt_check_token()
   track_quota_usage("thumbnails", "set")
 
-  req <- tuber_request(
+  http_request <- tuber_request(
     "thumbnails/set",
     query = list(videoId = video_id, uploadType = "media"),
     prefix = "upload/youtube/v3"
@@ -49,6 +49,6 @@ set_video_thumbnail <- function(video_id, file) {
     req_method("POST") |>
     req_body_file(file, type = guess_type(file, empty = "application/octet-stream"))
 
-  resp <- tuber_perform(req)
-  list(request = resp, content = tuber_json(resp))
+  response <- tuber_perform(http_request)
+  list(request = response, content = tuber_json(response))
 }

@@ -12,8 +12,8 @@ utils::globalVariables(c("kind", "etag", "items", "snippet"))
 
 # Flattens one level of each resource part. Fields nested deeper, such as
 # thumbnails and tags, stay list columns.
-json_to_df <- function(res) {
-  flat <- res |>
+json_to_df <- function(response) {
+  flat <- response |>
     enframe() |>
     pivot_wider() |>
     unnest(cols = c(kind, etag)) |>
@@ -150,9 +150,9 @@ get_video_details <- function(video_ids,
   if (length(video_ids) == 1) {
     querylist <- list(part = part, id = video_ids)
 
-    raw_res <- tuber_GET("videos", query = querylist, auth = auth)
+    result <- tuber_GET("videos", query = querylist, auth = auth)
 
-    if (length(raw_res$items) == 0) {
+    if (length(result$items) == 0) {
       suggest_solution(
         "empty_results",
         "- Check if the video ID is correct\n- Video may be private or deleted"
@@ -174,26 +174,26 @@ get_video_details <- function(video_ids,
     }
 
     if (simplify) {
-      raw_res <- tryCatch(
+      result <- tryCatch(
         {
-          json_to_df(raw_res)
+          json_to_df(result)
         },
         error = function(e) {
           warn(
             paste("Failed to convert to data frame:", e$message, "- Returning list format"),
             class = "tuber_conversion_failed"
           )
-          raw_res
+          result
         }
       )
     }
 
     return(add_tuber_attributes(
-      raw_res,
+      result,
       api_calls_made = 1,
       function_name = "get_video_details",
       parameters = list(video_ids = video_ids, part = part, simplify = simplify),
-      results_found = if (is.data.frame(raw_res)) nrow(raw_res) else length(raw_res$items),
+      results_found = if (is.data.frame(result)) nrow(result) else length(result$items),
       response_format = if (simplify) "data.frame" else "list"
     ))
   }
