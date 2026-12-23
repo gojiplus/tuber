@@ -13,6 +13,14 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 `tuber` uses one naming and return-value grammar across its public API.
 
+## Upload processing
+
+After an upload returns, YouTube may still be processing the media.
+`wait_for_upload(video_id)` checks video processing. Add `caption_id` to check
+a specific caption track instead. Both reads use the owner's OAuth token.
+Each video check costs one Data API unit and each caption check costs 50.
+Use `async = TRUE` in an interactive session to continue working between polls.
+
 ## Function names
 
 `list_*()` functions correspond to YouTube list endpoints. They retrieve a

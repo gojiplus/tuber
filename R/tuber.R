@@ -198,7 +198,10 @@ tuber_request <- function(path, query = list(), auth = "token",
 #' @return An httr2 response
 #' @keywords internal
 tuber_perform <- function(req) {
-  resp <- req_perform(req)
+  check_tuber_response(req_perform(req))
+}
+
+check_tuber_response <- function(resp) {
   handle_http_response(resp)
   tuber_check(resp)
   resp

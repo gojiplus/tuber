@@ -48,6 +48,7 @@ reference:
     - list_popular_videos
     - list_my_videos
     - upload_video
+    - wait_for_upload
     - update_video_metadata
     - delete_video
 

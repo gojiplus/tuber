@@ -1,5 +1,11 @@
 # tuber (development version)
 
+## New features
+
+* `wait_for_upload()` checks whether YouTube has finished processing a video
+  or caption. Set `async = TRUE` to keep working while it checks. Polling
+  respects the configured local Data API quota.
+
 ## Breaking changes
 
 * `upload_caption()` requires `language`. It defaulted to `"en-US"`, so a

@@ -52,6 +52,21 @@ an explicit `token` path if you need a different location. The file also holds
 your client secret, which is what lets later sessions call `yt_oauth()` with no
 arguments, so treat it as a credential.
 
+## Wait for YouTube to process an upload
+
+In the development version, use the ID returned by `upload_video()` to check
+processing without uploading the same file again. To wait for a caption,
+supply its track ID as the second argument. Each video check uses one quota
+unit and each caption check uses 50.
+
+```r
+wait_for_upload(video$content$id)
+
+# Interactive R with promises, later and curl installed
+pending <- wait_for_upload(video$content$id, caption$content$id, async = TRUE)
+promises::then(pending, print, function(error) message(conditionMessage(error)))
+```
+
 ## Examples
 
 Search for videos:

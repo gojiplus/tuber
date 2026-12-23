@@ -45,6 +45,7 @@ langs
 ldply
 liveBroadcast
 liveStreamingDetails
+localizations
 loopback
 magrittr
 maxResults
@@ -61,6 +62,7 @@ pagetoken
 params
 pkgdown
 plainText
+pollingIntervalMillis
 privacyStatus
 publicStatsViewable
 publishAt

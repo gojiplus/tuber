@@ -34,10 +34,12 @@ Imports:
     utils
 Suggests:
     config,
+    curl,
     future,
     ggplot2,
     hms,
     knitr (>= 1.11),
+    later,
     memoise,
     progress,
     promises,
